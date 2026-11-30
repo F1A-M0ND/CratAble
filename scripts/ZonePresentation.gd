@@ -1,6 +1,13 @@
 extends RefCounted
 
+static func pile_for(piece: Control) -> Control:
+	var zone = piece if piece.get_meta("component_category", "") == "zone" else piece.get_parent()
+	if zone and zone.get_meta("component_category", "") == "zone" and zone.get_meta("zone_settings", {}).get("purpose", 0) == 0:
+		return zone
+	return null
+
 static func apply(zone: Control, playing: bool, choose_empty_deck: bool = false):
+	zone.set("locked", playing)
 	var label = zone.get_node_or_null("VBoxContainer/Label")
 	if not label: return
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

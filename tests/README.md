@@ -1,5 +1,40 @@
 # Regression tests
 
+## Project checklist and accounts (2026-11-30)
+
+Username signup: `res://tests/username_accounts.tscn` expects
+`USERNAME_ACCOUNTS_RESULT 28/28`. This suite uses a stubbed Auth transport and does
+not write to Supabase. It checks validation/normalization, legacy email routing,
+blocked email recovery for username accounts, duplicate-name messages, display
+metadata, and the signup UI. Real-service results are separate in
+[`USERNAME_ACCOUNTS.md`](../docs/qa/2026-11-30/USERNAME_ACCOUNTS.md).
+
+The report, scope limitations, and sanitized evidence are in
+[`docs/qa/2026-11-30/RESULTS.md`](../docs/qa/2026-11-30/RESULTS.md).
+
+- `res://tests/project_workflow.tscn`: `PROJECT_WORKFLOW_RESULT 23/23`;
+  imports two 80 × 120 images, restores local cards and a 5+5 deck, preserves
+  embedded image definitions, saves/reopens a 1200 × 800 field, and exhausts the
+  deck in two-seat local play without producing an eleventh card.
+- `res://tests/account_library.tscn`: `ACCOUNT_LIBRARY_RESULT 33/33`;
+  real Auth, private Storage, owner-only cards/decks/fields, denied cross-account
+  reads/edits, signed image sharing, refresh, logout, re-login, and password update.
+  This **writes to Supabase**. Run only after approval with exactly two disposable
+  QA accounts. Supply an ignored JSON file containing `[{id,email,password},…]`
+  via `-- qa-credentials=<path> qa-output=<path>`. The suite deletes the rows and
+  images it creates and restores the original QA password. It does not delete
+  the supplied accounts. Never use a real user's account for this suite.
+- `tests/browser_probe.gd` is a read-only observer for an isolated QA web export.
+  Do not autoload it in the production project. Production export excludes tests.
+  Browser QA uses actual mouse/keyboard/file-picker input; the observer reads state
+  and never drives gameplay. Chrome and Edge connect to real Supabase services.
+
+Keep user data separate with an isolated project or a test-specific `APPDATA`.
+The local build alone does not configure hosted Auth. In Supabase, the prototype's
+approved choice is **Confirm Email off**. Check its actual setting and verify a new
+signup before declaring that flow ready. Password recovery still requires email
+delivery and a reachable, allowlisted redirect URL.
+
 Web import validation: `res://tests/browser_images.tscn` expects
 `BROWSER_IMAGES_RESULT 14/14` in an isolated native QA project. This verifies the
 shared image-byte import path; it does not replace browser file-chooser testing.
@@ -24,7 +59,7 @@ Online transport assertions:
 ./tests/run_online.ps1 -Engine $Engine -Project $IsolatedProject -Results $Results
 ```
 
-Expect `ONLINE_RESULT 36/36`. This starts two headless Godot processes, connects
+Expect `ONLINE_RESULT 45/45`. This starts two headless Godot processes, connects
 to a unique temporary Supabase Realtime channel, and closes both processes afterward.
 It does **not** create or update database rows. `exit_button` clears the fixture room ID
 before invoking the real button, so SQL leave behavior is explicitly outside this test.

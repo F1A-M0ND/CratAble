@@ -2,10 +2,10 @@
 
 Prepared: `supabase/room_presence.sql`, `supabase/verify_room_presence.sql`, `scripts/RoomSession.gd`.
 
-- Token-authenticated heartbeat every 30 seconds while the online tabletop is open.
+- Token-authenticated heartbeat every 12 seconds while the online tabletop is open.
 - Last explicit leave closes the room immediately. Leaving Host does not close a room with a live Guest.
-- Server expires sessions after 120 seconds; a private SQL cleanup job runs every 30 seconds. With normal scheduler operation, crash/disconnect cleanup occurs about 120–150 seconds after the last heartbeat.
-- Window close attempts leave, then exits within 2 seconds. Network failures use the server timeout.
+- Server expires sessions after 45 seconds. A private SQL cleanup job runs every 10 seconds. With normal scheduler operation, crash/disconnect cleanup occurs about 45–55 seconds after the last heartbeat.
+- The browser sends a keepalive leave on pagehide after the server acknowledges presence. Native window close attempts leave, then exits within 2 seconds. Network failures use the server timeout.
 - No automatic deletion of room history, cards, decks or fields.
 - SQL deployment requires all legacy active rooms to be closed first. Older clients do not send this heartbeat and must restart on the updated version.
 - The remaining Guest can keep the room alive after Host leaves. This does not transfer the Host role or implement new player admission to a hostless room.
@@ -23,6 +23,8 @@ Read-only inspection found these 8 active-status rooms (actual occupancy cannot 
 | Room_493 | f11cb54c-d8fa-45ef-8f9f-46056abf0002 | 2026-10-22 14:23 |
 | Room_356 | 0ac0b0ed-034a-45a1-bacc-082f6459511a | 2026-10-22 14:44 |
 
-Client fixture `tests/room_session.tscn`: 11/11 passed against a fake service; no production writes. SQL tests are prepared but NOT executed. Deployment and enabling pg_cron are NOT completed. After approval, inspect schema/rooms again, close only confirmed unused room IDs, apply the reviewed SQL, run rollback-only SQL tests, check advisors and cron job results, and verify live lifecycle in an explicitly authorized QA fixture.
+On November 15 the client session tests passed 11/11. A temporary PostgreSQL instance passed the rollback-only room lifecycle tests, including a 10-second interruption, an expired seat and the last player leaving. The fixture substituted the pgcrypto functions for the empty-password scenarios and excluded the cron installation. An Edge browser navigation sent the scoped leave request to a loopback test endpoint.
+
+The production check on November 15 found 13 playing rooms and one waiting room. Production deployment, scheduling and a live room lifecycle check require approval. Recheck room IDs before deployment and close only confirmed unused rooms.
 
 Cron references: https://supabase.com/docs/guides/cron/install and https://supabase.com/docs/guides/cron/quickstart .

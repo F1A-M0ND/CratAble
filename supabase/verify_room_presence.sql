@@ -17,7 +17,13 @@ begin
   h := public.cratable_create_room('QA_Presence_20261022','','','{}','{}','QA Host');
   rid := (h->>'id')::uuid;
   g := public.cratable_join_room(rid,'QA Guest','');
-  update public.rooms set guest_last_seen=clock_timestamp()-interval '121 seconds' where id=rid;
+  update public.rooms set guest_last_seen=clock_timestamp()-interval '10 seconds' where id=rid;
+  perform cratable_private.expire_rooms(rid);
+  response := public.cratable_room_heartbeat(rid,g->>'session_token');
+  if (response->>'active')::boolean is distinct from true
+    or (select status from public.rooms where id=rid) <> 'playing'
+    then raise exception 'Short network interruption cleared a live seat'; end if;
+  update public.rooms set guest_last_seen=clock_timestamp()-interval '46 seconds' where id=rid;
   perform cratable_private.expire_rooms(rid);
   if (select status from public.rooms where id=rid)<>'waiting' then raise exception 'Expired guest did not free seat'; end if;
   begin
@@ -26,7 +32,7 @@ begin
   exception when raise_exception then
     if sqlerrm <> 'Invalid room session' then raise; end if;
   end;
-  update public.rooms set host_last_seen=clock_timestamp()-interval '121 seconds' where id=rid;
+  update public.rooms set host_last_seen=clock_timestamp()-interval '46 seconds' where id=rid;
   perform cratable_private.expire_rooms(rid);
   if (select status from public.rooms where id=rid)<>'closed' then raise exception 'Empty disconnected room not closed'; end if;
   response := public.cratable_room_heartbeat(rid,h->>'session_token');

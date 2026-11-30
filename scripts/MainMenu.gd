@@ -2,19 +2,21 @@ extends Control
 
 const Style = preload("res://scripts/PlatformStyle.gd")
 const Motion = preload("res://scripts/InteractionMotion.gd")
+const LOGIN_SCENE = preload("res://scenes/LoginPage.tscn")
 
 var content_container: PanelContainer
 var play_btn: Button
 var custom_btn: Button
 var help_btn: Button
 var credit_btn: Button
+var login_btn: Button
 var title_btn: Button
 var home_btn: Button
 var room_list_scene = preload("res://scenes/RoomList.tscn")
 var custom_menu_scene = preload("res://scenes/CustomMenu.tscn")
 var lobby_home_scene = preload("res://scenes/LobbyHome.tscn")
 var current_page = null
-var _static_backdrop_material: Material
+var _static_backdrop_material: ShaderMaterial
 
 func _ready():
 	_build_shell()
@@ -26,12 +28,16 @@ func _ready():
 	custom_btn.pressed.connect(_on_custom_pressed)
 	help_btn.pressed.connect(_on_help_pressed)
 	credit_btn.pressed.connect(_on_credit_pressed)
+	login_btn.pressed.connect(_on_login_pressed)
+	AccountSession.changed.connect(_update_account_label)
+	_update_account_label()
 	title_btn.pressed.connect(_on_home_pressed)
 	home_btn.pressed.connect(_on_home_pressed)
 	match Global.main_menu_tab:
 		"CUSTOM": _on_custom_pressed()
 		"HELP": _on_help_pressed()
 		"CREDIT": _on_credit_pressed()
+		"LOGIN": _on_login_pressed()
 		"PLAY": _on_play_pressed()
 		_: _on_home_pressed()
 
@@ -80,6 +86,8 @@ func _build_shell():
 	note.add_theme_font_override("font", Style.display_font())
 	note.add_theme_color_override("font_color", Color("93adc8"))
 	nav.add_child(note)
+	login_btn = _nav_button("LOG IN", "LoginBtn")
+	nav.add_child(login_btn)
 	content_container = PanelContainer.new()
 	content_container.name = "ContentContainer"
 	content_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -99,6 +107,9 @@ func _nav_button(text: String, node_name: String) -> Button:
 	return button
 
 func _load_page(scene_resource):
+	var show_earth = scene_resource == LOGIN_SCENE
+	$LoginEarth.visible = show_earth
+	_static_backdrop_material.set_shader_parameter("show_horizon", not show_earth)
 	var backdrop = get_node_or_null("PlatformBackground")
 	if backdrop:
 		# Home draws its own moving atmosphere. Keep a cheap dark fill under the
@@ -138,6 +149,12 @@ func _on_help_pressed():
 	_load_page(preload("res://scenes/HelpPage.tscn"))
 	_update_tab_visuals()
 
+func _on_login_pressed():
+	Global.main_menu_tab = "LOGIN"
+	_load_page(LOGIN_SCENE)
+	current_page.continue_as_guest.connect(_on_play_pressed)
+	_update_tab_visuals()
+
 func _on_credit_pressed():
 	Global.main_menu_tab = "CREDIT"
 	_load_page(null)
@@ -158,15 +175,31 @@ func _on_credit_pressed():
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	description.add_theme_font_size_override("font_size", 24)
 	column.add_child(description)
+	var divider = HSeparator.new()
+	divider.modulate = Color(0.6, 0.75, 1.0, 0.35)
+	column.add_child(divider)
+	var heading = Label.new()
+	heading.text = "ผู้จัดทำ"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_color_override("font_color", Style.ACCENT)
+	column.add_child(heading)
+	var creators = Label.new()
+	creators.text = "MR.Tananan Mangmee\nMR.Thongchana Srithunglue"
+	creators.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	creators.add_theme_font_size_override("font_size", 32)
+	column.add_child(creators)
 	_update_tab_visuals()
 
 func _update_tab_visuals():
-	var buttons = {home_btn: "HOME", play_btn: "PLAY", custom_btn: "CUSTOM", help_btn: "HELP", credit_btn: "CREDIT", title_btn: "BRAND"}
+	var buttons = {home_btn: "HOME", play_btn: "PLAY", custom_btn: "CUSTOM", help_btn: "HELP", credit_btn: "CREDIT", login_btn: "LOGIN", title_btn: "BRAND"}
 	for button in buttons:
 		var active = buttons[button] == Global.main_menu_tab
 		var normal = Style.glass(Color(0.30, 0.57, 0.83, 0.13) if active else Color(0, 0, 0, 0), 14)
 		normal.shadow_size = 0
 		normal.border_color = Color(0.53, 0.77, 1.0, 0.28) if active else Color.TRANSPARENT
+		if button == login_btn:
+			normal.bg_color = Color("253d59") if active else Color("102237")
+			normal.border_color = Style.ACCENT if active else Color("406581")
 		var hover = Style.glass(Color(0.36, 0.59, 0.83, 0.16), 14)
 		hover.shadow_size = 0
 		var focus = Style.glass(Color.TRANSPARENT, 14)
@@ -179,3 +212,8 @@ func _update_tab_visuals():
 		button.add_theme_color_override("font_color", Style.ACCENT if active else Color("d4e1f0"))
 		button.add_theme_color_override("font_hover_color", Color.WHITE)
 	title_btn.add_theme_color_override("font_color", Color.WHITE)
+
+
+func _update_account_label():
+	login_btn.text = "ACCOUNT" if AccountSession.signed_in() else "LOG IN"
+	login_btn.tooltip_text = AccountSession.display_name()

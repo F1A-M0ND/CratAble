@@ -151,6 +151,60 @@ try {
     $g = Send-QA $guestId @{op='snapshot'}
     Check 'reconnect_recovers_session' ($g.connected -and $null -ne (Component $g QANestedCard))
     Check 'reconnect_no_duplicates' (@($g.components.id | Select-Object -Unique).Count -eq $g.components.Count)
+    $null = Send-QA $hostId @{op='physical_pile'}
+    $null = Send-QA $guestId @{op='request_sync';settle=2}
+    $null = Send-QA $guestId @{op='pile_menu';action=33}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    $hc = @($h.components | Where-Object parent -eq PhysicalSlot)
+    $gc = @($g.components | Where-Object parent -eq PhysicalSlot)
+    Check 'text_card_faces_replicate_on_both_peers' (@($hc | Where-Object { $_.text_face -eq $_.card_name }).Count -eq 3 -and @($gc | Where-Object { $_.text_face -eq $_.card_name }).Count -eq 3)
+    Check 'guest_flips_physical_stack_in_order' (($hc.id -join ',') -eq 'Physical2,Physical1,Physical0' -and ($gc.id -join ',') -eq ($hc.id -join ',') -and @($gc | Where-Object is_face_down).Count -eq 3)
+    $null = Send-QA $guestId @{op='pile_menu';action=31}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    $hc = @($h.components | Where-Object parent -eq PhysicalSlot)
+    $gc = @($g.components | Where-Object parent -eq PhysicalSlot)
+    Check 'guest_shuffles_same_order_on_both' ($hc.Count -eq 3 -and ($hc.id -join ',') -eq ($gc.id -join ','))
+    $hands = @($h.hand_count,$g.hand_count)
+    $at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0 + 3
+    $null = Send-QA $hostId @{op='pile_take';at=$at;settle=0.1}
+    $null = Send-QA $guestId @{op='pile_take';at=$at;settle=4}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    $dealt = @(@($h.components | Where-Object in_hand)[-1].card_name,@($g.components | Where-Object in_hand)[-1].card_name)
+    Check 'drawn_text_cards_keep_name_faces_in_each_private_hand' (@($h.components | Where-Object in_hand)[-1].text_face -eq $dealt[0] -and @($g.components | Where-Object in_hand)[-1].text_face -eq $dealt[1])
+    Check 'both_draw_distinct_physical_cards' ($h.hand_count -eq $hands[0]+1 -and $g.hand_count -eq $hands[1]+1 -and $hc[1].card_name -in $dealt -and $hc[2].card_name -in $dealt)
+    $remaining = $hc[0].id
+    Check 'one_physical_card_remains_on_both' (@($h.components | Where-Object parent -eq PhysicalSlot).Count -eq 1 -and @($g.components | Where-Object parent -eq PhysicalSlot).Count -eq 1 -and (Component $g $remaining).parent -eq 'PhysicalSlot')
+    $null = Send-QA $guestId @{op='pile_single_swipe'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    $h = Send-QA $hostId @{op='snapshot'}
+    Check 'remaining_card_swipes_on_both' (-not (Component $g $remaining).is_face_down -and -not (Component $h $remaining).is_face_down)
+    $null = Send-QA $hostId @{op='loose_pile'}
+    $g = Send-QA $guestId @{op='loose_viewer_command';action='top'}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $order = @($h.components | Where-Object id -like 'Loose*').id -join ','
+    Check 'loose_viewer_reorders_on_host' ($g.extra.viewer_count -eq 2 -and $order -eq 'Loose1,Loose0')
+    $beforeTake = $g.hand_count
+    $null = Send-QA $guestId @{op='loose_viewer_command';action='hand'}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    Check 'guest_takes_selected_loose_card' ($g.hand_count -eq $beforeTake+1 -and @($g.components | Where-Object in_hand)[-1].card_name -eq 'Loose 0' -and $null -eq (Component $h Loose0) -and (Component $h Loose1).parent -eq 'QANestedField')
+    $beforeInsert = $g.hand_count
+    $g = Send-QA $guestId @{op='stack_insert_depth';hand=$true;target='Loose1';depth=1;settle=2}
+    $putId = $g.extra.card_id
+    $h = Send-QA $hostId @{op='snapshot'}
+    $looseIds = @($putId,'Loose1')
+    $hostOrder = @($h.components | Where-Object { $_.id -in $looseIds }).id -join ','
+    $guestOrder = @($g.components | Where-Object { $_.id -in $looseIds }).id -join ','
+    Check 'guest_inserts_private_card_below_loose_card' ($g.hand_count -eq $beforeInsert-1 -and $hostOrder -eq ($looseIds -join ',') -and $guestOrder -eq $hostOrder -and (Component $g $putId).parent -eq 'QANestedField')
+    $oldPile = @((Component $h QADeck).draw_pile)
+    $null = Send-QA $guestId @{op='stack_insert_depth';card=$putId;target='QADeck';depth=1;settle=2}
+    $h = Send-QA $hostId @{op='snapshot'}
+    $g = Send-QA $guestId @{op='snapshot'}
+    $newPile = @((Component $h QADeck).draw_pile)
+    Check 'guest_inserts_loose_card_at_exact_deck_depth' ($newPile.Count -eq $oldPile.Count+1 -and $newPile[-1] -eq $oldPile[-1] -and $newPile[-2] -eq ('piece_'+$putId) -and ($newPile -join ',') -eq ((Component $g QADeck).draw_pile -join ',') -and $null -eq (Component $h $putId) -and $null -eq (Component $g $putId))
     $null = Send-QA $guestId @{op='exit_button'}
     $g = Send-QA $guestId @{op='local_start'}
     Check 'local_session_reset' ($g.room_id -eq '' -and $g.role -eq 'Host' -and $g.field_rotation -eq 0 -and -not $g.connected)

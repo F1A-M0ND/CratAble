@@ -1,5 +1,7 @@
 extends Control
 
+const NameFace = preload("res://scripts/CardNameFace.gd")
+
 @onready var card_name = $VBoxContainer/NameInput
 @onready var atk_check = $VBoxContainer/StatRow/ATKCheck
 @onready var atk_spin = $VBoxContainer/StatRow/ATKSpin
@@ -35,7 +37,28 @@ var unsaved_dialog: ConfirmationDialog
 
 var dragging_zoom: bool = false
 
+var card_width_input: SpinBox
+var card_height_input: SpinBox
+
 func _ready():
+	var dimensions = HBoxContainer.new()
+	dimensions.name = "CardDimensions"
+	for label_text in ["กว้าง", "สูง"]:
+		var label = Label.new()
+		label.text = label_text
+		dimensions.add_child(label)
+		var input = SpinBox.new()
+		input.min_value = 1
+		input.max_value = 2000
+		input.value = 80 if label_text == "กว้าง" else 120
+		input.custom_minimum_size.x = 160
+		input.value_changed.connect(_mark_unsaved)
+		input.value_changed.connect(_refresh_name_face)
+		dimensions.add_child(input)
+		if label_text == "กว้าง": card_width_input = input
+		else: card_height_input = input
+	$VBoxContainer.add_child(dimensions)
+	$VBoxContainer.move_child(dimensions, 1)
 	call_deferred("_apply_platform_style")
 	$Header/BackBtn.pressed.connect(_on_back_pressed)
 	save_btn.pressed.connect(_on_save_button_pressed)
@@ -77,6 +100,7 @@ func _ready():
 	add_child(unsaved_dialog)
 	
 	card_name.text_changed.connect(_mark_unsaved)
+	card_name.text_changed.connect(_refresh_name_face)
 	atk_check.toggled.connect(_mark_unsaved)
 	atk_spin.value_changed.connect(_mark_unsaved)
 	def_check.toggled.connect(_mark_unsaved)
@@ -88,7 +112,7 @@ func _ready():
 	
 	if not Global.current_card_data.is_empty():
 		_load_existing_card()
-		if not Global.current_card_data.has("id"):
+		if not Global.current_card_data.has("id") or not AccountSession.signed_in() or Global.current_card_data.get("owner_id", "") != AccountSession.user_id():
 			delete_btn.hide()
 	else:
 		delete_btn.hide()
@@ -97,14 +121,28 @@ func _ready():
 	preview_image.gui_input.connect(_on_preview_image_gui_input)
 	zoom_container.gui_input.connect(_on_zoom_container_gui_input)
 	fullscreen_viewer.hide()
+	_refresh_name_face()
+
+func _text_card_data() -> Dictionary:
+	return {"name": card_name.text, "stats": {"card_width": card_width_input.value, "card_height": card_height_input.value}}
+
+func _refresh_name_face(_value = null):
+	if not is_instance_valid(card_width_input) or not is_instance_valid(card_height_input): return
+	if current_image_path.is_empty():
+		preview_label.hide()
+		NameFace.show_on(preview_image, _text_card_data())
+	else:
+		NameFace.clear(preview_image)
 
 func _on_preview_image_gui_input(event: InputEvent):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if preview_image.texture != null:
+		if preview_image.texture != null or NameFace.active(preview_image):
 			show_fullscreen()
 
 func show_fullscreen():
 	zoom_image.texture = preview_image.texture
+	NameFace.clear(zoom_image)
+	if NameFace.active(preview_image): NameFace.show_on(zoom_image, _text_card_data())
 	zoom_image.scale = Vector2(1, 1)
 	zoom_image.position = Vector2(0, 0)
 	fullscreen_viewer.modulate.a = 0.0
@@ -171,15 +209,10 @@ func _load_existing_card():
 		def_check.button_pressed = true
 		def_spin.value = stats_data["def"]
 	
-	var image_src = ""
-	if data.has("image_url") and data["image_url"] != "":
-		image_src = data["image_url"]
-	elif data.get("image_path", "") != "":
-		image_src = data["image_path"]
-	elif stats_data.has("image_path") and stats_data["image_path"] != "":
-		image_src = stats_data["image_path"]
+	var image_src = NameFace.image_path(data)
 		
 	if image_src != "":
+		current_image_path = image_src
 		if image_src.begins_with("http"):
 			preview_label.text = "Downloading..."
 			preview_label.show()
@@ -192,6 +225,8 @@ func _load_existing_card():
 		else:
 			_on_file_selected(image_src)
 		
+	card_width_input.value = float(stats_data.get("card_width", 80))
+	card_height_input.value = float(stats_data.get("card_height", 120))
 	if stats_data.has("custom_stats"):
 		for stat in stats_data["custom_stats"]:
 			_add_custom_stat(stat, stats_data["custom_stats"][stat])
@@ -272,15 +307,12 @@ func _on_file_selected(path: String):
 		preview_image.texture = tex
 		preview_label.hide()
 		current_image_path = path
+		_refresh_name_face()
 		_mark_unsaved()
 	else:
 		print("Failed to load image at: ", path)
 
 func _on_save_button_pressed():
-	if current_image_path == "":
-		error_dialog.dialog_text = "Cannot save card: Image is missing!"
-		error_dialog.popup_centered()
-		return
 	var on_local = func(): 
 		if OS.has_feature("web"):
 			DirAccess.make_dir_recursive_absolute("user://cards")
@@ -353,6 +385,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	local_btn.add_theme_stylebox_override("normal", btn_normal)
 	local_btn.add_theme_stylebox_override("hover", btn_hover)
 	local_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_local.call()
 	)
@@ -382,6 +415,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	online_btn.add_theme_stylebox_override("normal", online_style_normal)
 	online_btn.add_theme_stylebox_override("hover", online_style_hover)
 	online_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_online.call()
 	)
@@ -412,6 +446,8 @@ func _save_card_to_file(path: String):
 		"tags": []
 	}
 	
+	stats["card_width"] = card_width_input.value
+	stats["card_height"] = card_height_input.value
 	if preview_image.texture != null:
 		var size = preview_image.texture.get_size()
 		stats["image_size"] = {"x": size.x, "y": size.y}
@@ -468,6 +504,7 @@ func _save_card_to_file(path: String):
 		error_dialog.popup_centered()
 
 func _do_save_card():
+	if not preload("res://scripts/LocalLibrary.gd").require_account(self): return
 	save_btn.disabled = true
 	save_btn.text = "Saving..."
 	
@@ -476,6 +513,8 @@ func _do_save_card():
 		"tags": []
 	}
 	
+	stats["card_width"] = card_width_input.value
+	stats["card_height"] = card_height_input.value
 	if preview_image.texture != null:
 		var size = preview_image.texture.get_size()
 		stats["image_size"] = {"x": size.x, "y": size.y}
@@ -516,7 +555,7 @@ func _do_save_card():
 			error_dialog.dialog_text = "Failed to save card to database. (Status: " + str(status_code) + ")"
 			error_dialog.popup_centered()
 
-	if current_image_path.begins_with("http"):
+	if current_image_path.is_empty() or current_image_path.begins_with("http"):
 		_save_card_data_to_db(card_name_str, current_image_path, stats, on_db_save_complete)
 	else:
 		if not FileAccess.file_exists(current_image_path):
@@ -545,7 +584,7 @@ func _do_save_card():
 		)
 
 func _save_card_data_to_db(c_name: String, img_url: String, stats: Dictionary, callback: Callable):
-	var is_edit = str(Global.current_card_data.get("id", "")) != ""
+	var is_edit = str(Global.current_card_data.get("id", "")) != "" and Global.current_card_data.get("owner_id", "") == AccountSession.user_id() and AccountSession.signed_in()
 	if is_edit:
 		var uuid = Global.current_card_data.get("id", "")
 		SupabaseService.update_card(uuid, c_name, img_url, "custom", stats, callback)
@@ -557,6 +596,9 @@ func _on_delete_pressed():
 	delete_confirm.popup_centered()
 
 func _do_delete_card():
+	if Global.current_card_data.get("owner_id", "") != AccountSession.user_id() or not AccountSession.signed_in():
+		BrowserFiles.show_error(self, "ลบได้เฉพาะการ์ดในบัญชีของคุณ")
+		return
 	if not Global.current_card_data.is_empty():
 		var uuid = Global.current_card_data.get("id", "")
 		delete_btn.disabled = true

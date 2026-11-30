@@ -1,0 +1,38 @@
+[
+  {
+    "name": "QA account signed in",
+    "passed": true
+  },
+  {
+    "name": "Thai and English name appears with wrapping before image upload",
+    "passed": true
+  },
+  {
+    "name": "browser-local save succeeds without image",
+    "passed": true
+  },
+  {
+    "name": "saved card list shows the name face",
+    "passed": true
+  },
+  {
+    "name": "reopening preserves full name",
+    "passed": true
+  },
+  {
+    "name": "Supabase saves a name-only card with ownership",
+    "passed": true
+  },
+  {
+    "name": "both local and cloud text cards survive browser reload",
+    "passed": true
+  },
+  {
+    "name": "adding an image replaces text without changing name",
+    "passed": true
+  },
+  {
+    "name": "no Godot runtime errors in browser",
+    "passed": true
+  }
+]

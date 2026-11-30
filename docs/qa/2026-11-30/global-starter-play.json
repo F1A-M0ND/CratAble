@@ -1,0 +1,58 @@
+[
+	{
+		"passed": true,
+		"test": "Private Test Field restores all table components"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field restores table dimensions"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field prepares all 41 cards"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field displays top card name"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field draws 41 cards without duplicate extra draw"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field keeps correct c1-c10 and cSP quantities"
+	},
+	{
+		"passed": true,
+		"test": "Private Test Field all card name faces render"
+	},
+	{
+		"passed": true,
+		"test": "public test feid restores all table components"
+	},
+	{
+		"passed": true,
+		"test": "public test feid restores table dimensions"
+	},
+	{
+		"passed": true,
+		"test": "public test feid prepares all 41 cards"
+	},
+	{
+		"passed": true,
+		"test": "public test feid displays top card name"
+	},
+	{
+		"passed": true,
+		"test": "public test feid draws 41 cards without duplicate extra draw"
+	},
+	{
+		"passed": true,
+		"test": "public test feid keeps correct c1-c10 and cSP quantities"
+	},
+	{
+		"passed": true,
+		"test": "public test feid all card name faces render"
+	}
+]

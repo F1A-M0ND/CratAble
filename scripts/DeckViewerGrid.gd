@@ -7,6 +7,7 @@ var v_separation: float = 15.0
 
 # Insert indicator state
 var insert_indicator_index: int = -1  # ตำแหน่งที่จะแทรก (-1 = ไม่แสดง)
+var indicator_at_row_end := false
 
 func update_layout(animate: bool = true, skip_index: int = -1):
 	var children = get_children()
@@ -57,11 +58,12 @@ func update_layout(animate: bool = true, skip_index: int = -1):
 			
 	custom_minimum_size.y = max_height
 
-func set_insert_indicator(index: int):
-	if insert_indicator_index != index:
+func set_insert_indicator(index: int, row_end: bool = false, play_sound: bool = true):
+	if insert_indicator_index != index or indicator_at_row_end != row_end:
 		insert_indicator_index = index
+		indicator_at_row_end = row_end
 		queue_redraw()
-		if index != -1:
+		if index != -1 and play_sound:
 			Global.play_sfx("res://SFX/Draw sfx.ogg", -12.0, 2.0)
 
 func _draw():
@@ -89,8 +91,8 @@ func _draw():
 	var row_idx = insert_indicator_index / columns
 	
 	if col == 0 and insert_indicator_index > 0:
-		# แทรกหลังช่องสุดท้ายของแถวก่อน → ขึ้นหัวแถวใหม่
-		line_x = 0
+		line_x = columns * (card_size.x + h_separation) - h_separation / 2 if indicator_at_row_end else 0.0
+		if indicator_at_row_end: row_idx -= 1
 	else:
 		line_x = col * (card_size.x + h_separation) - h_separation / 2.0
 	

@@ -1,0 +1,21 @@
+[
+  {
+    "test": "public API cards",
+    "passed": true,
+    "count": 11
+  },
+  {
+    "test": "public API decks",
+    "passed": true,
+    "count": 1
+  },
+  {
+    "test": "public API fields",
+    "passed": true,
+    "count": 2
+  },
+  {
+    "test": "all 41 deck cards resolve to the 11 public definitions",
+    "passed": true
+  }
+]

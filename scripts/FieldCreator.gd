@@ -91,7 +91,11 @@ var peeker_deck_target: Control
 
 var zone_viewer_dialog: ConfirmationDialog
 var zone_viewer_grid: GridContainer
+const CardPiles = preload("res://scripts/CardPiles.gd")
 var zone_viewer_target: Control
+var pile_view_members: Array[Control] = []
+var pile_view_limit := 0
+var pile_view_elapsed := 0.0
 var context_tabletop_node: Control = null
 var peeker_prompt_dialog: ConfirmationDialog
 var peeker_prompt_spinbox: SpinBox
@@ -100,9 +104,7 @@ var peeker_held_cards: Array = []
 var deck_viewer_dialog: PanelContainer
 var deck_viewer_grid: Control
 var deck_viewer_target: Control
-var _hovered_deck_node: Control = null
-var _hover_deck_time: float = 0.0
-const DECK_HOVER_TRIGGER_TIME: float = 1.0
+var stack_drop := preload("res://scripts/StackDrop.gd").new()
 var deck_viewer_inserting_card: Control = null
 var deck_viewer_dragging_card: Control = null  # การ์ดที่กำลังลากอยู่ขณะที่ deck viewer เปิด
 var deck_viewer_has_entered: bool = false      # ตรวจจับว่าการ์ดลากเข้ามาใน panel หรือยัง เพื่อเลี่ยงการปิดทันทีตอนเปิด
@@ -651,6 +653,9 @@ func _exit_tree():
 
 
 func _input(event):
+	if is_instance_valid(stack_drop.picker):
+		if stack_drop.picker_input(self, event): get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(editor_selection) and editor_selection.handle_event(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -684,58 +689,22 @@ func _input(event):
 					is_panning = true
 			else:
 				is_panning = false
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+		elif event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and event.pressed:
 			if is_instance_valid(deck_viewer_dialog) and deck_viewer_dialog.visible and Rect2(Vector2.ZERO, deck_viewer_dialog.size).has_point(deck_viewer_dialog.get_local_mouse_position()):
 				return
 			if tabletop_view.get_global_rect().has_point(event.global_position):
-				_zoom_canvas(1.1, tabletop_view.get_local_mouse_position())
-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
-			if is_instance_valid(deck_viewer_dialog) and deck_viewer_dialog.visible and Rect2(Vector2.ZERO, deck_viewer_dialog.size).has_point(deck_viewer_dialog.get_local_mouse_position()):
-				return
-			if tabletop_view.get_global_rect().has_point(event.global_position):
-				_zoom_canvas(1.0 / 1.1, tabletop_view.get_local_mouse_position())
+				if is_test_mode and CardPiles.wheel_on_single_slot(self):
+					get_viewport().set_input_as_handled()
+					return
+				_zoom_canvas(1.1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1, tabletop_view.get_local_mouse_position())
 	elif event is InputEventMouseMotion:
 		if is_panning:
 			field_canvas.position += event.relative
 			
 		if swipe_active and is_test_mode:
-			var current_pos = event.global_position
-			var any_dragging = false
-			
-			var all_cards = []
-			all_cards.append_array(field_canvas.get_children())
-			if is_instance_valid(hand_zone):
-				all_cards.append_array(hand_zone.get_children())
-				
-			for child in all_cards:
-				if child.has_meta("component_category") and child.get_meta("component_category") == "card":
-					if child.get("dragging") == true:
-						any_dragging = true
-						break
-						
-			if not any_dragging:
-				for child in all_cards:
-					if not child.has_meta("component_category") or child.get_meta("component_category") != "card": continue
-					if not child.visible: continue
-					
-					var card_rect = child.get_global_rect()
-					var has_now = card_rect.has_point(current_pos)
-					var had_before = card_rect.has_point(swipe_last_pos)
-					
-					if has_now and not had_before:
-						swipe_card_entries[child] = current_pos
-					elif not has_now and had_before:
-						if swipe_card_entries.has(child):
-							var enter_pos = swipe_card_entries[child]
-							# วัดระยะจนถึงจุดปัจจุบัน (current_pos) จะได้ระยะที่แม่นยำกว่า swipe_last_pos
-							var dist = enter_pos.distance_to(current_pos)
-							var min_dist = min(card_rect.size.x, card_rect.size.y) * 0.4
-							if dist > min_dist:
-								var is_face_down = child.has_node("CardBack") and child.get_node("CardBack").visible
-								_set_card_face_down(child, not is_face_down)
-							swipe_card_entries.erase(child)
-			swipe_last_pos = current_pos
-			
+			CardPiles.swipe(self, swipe_last_pos, event.global_position, swipe_card_entries)
+			swipe_last_pos = event.global_position
+
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var ctrl = event.ctrl_pressed
 		if ctrl and event.keycode == KEY_EQUAL:   # Ctrl + = หรือ Ctrl + +
@@ -746,49 +715,13 @@ func _input(event):
 			get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
-	# Update hover deck timer (only when dragging a card)
-	var is_dragging_any_card = false
-	if is_test_mode and is_instance_valid(_hovered_deck_node):
-		for child in field_canvas.get_children():
-			if child.has_meta("component_category") and child.get_meta("component_category") == "card":
-				if child.get("dragging"):
-					is_dragging_any_card = true
-					break
-		if not is_dragging_any_card and hand_zone:
-			for child in hand_zone.get_children():
-				if child.has_meta("component_category") and child.get_meta("component_category") == "card":
-					if child.get("dragging"):
-						is_dragging_any_card = true
-						break
-					
-	if is_dragging_any_card:
-		_hover_deck_time += delta
-		if _hover_deck_time >= DECK_HOVER_TRIGGER_TIME:
-			var target = _hovered_deck_node
-			_hovered_deck_node = null
-			_hover_deck_time = 0.0
-			
-			# ค้นหาการ์ดที่กำลังลากอยู่ (ไม่หยุด drag)
-			var dragged_card: Control = null
-			for child in field_canvas.get_children():
-				if child.has_meta("component_category") and child.get_meta("component_category") == "card":
-					if child.get("dragging"):
-						dragged_card = child
-						break
-			if not dragged_card and hand_zone:
-				for child in hand_zone.get_children():
-					if child.has_meta("component_category") and child.get_meta("component_category") == "card":
-						if child.get("dragging"):
-							dragged_card = child
-							break
-							
-			# เปิด deck viewer โดยไม่หยุด drag และไม่ซ่อนการ์ด
-			if dragged_card:
-				_open_deck_viewer_for_insertion(target, dragged_card)
-			else:
-				_open_deck_viewer(target)
-	else:
-		_hover_deck_time = 0.0
+	if is_instance_valid(zone_viewer_dialog) and zone_viewer_dialog.visible:
+		pile_view_elapsed += delta
+		if pile_view_elapsed >= 0.2:
+			pile_view_elapsed = 0.0
+			CardPiles.refresh_viewer(self)
+	stack_drop.tick(self, delta)
+	if is_instance_valid(stack_drop.picker): return
 
 	# ป้องกันการเลื่อนจอเวลาพิมพ์ข้อความ
 	var focus_owner = get_viewport().gui_get_focus_owner()
@@ -865,7 +798,8 @@ func _init_zone_settings():
 	lbl_move.text = "Permission:"
 	hbox_move.add_child(lbl_move)
 	opt_allow_move = CheckBox.new()
-	opt_allow_move.text = "Allow Move"
+	opt_allow_move.text = "Allow moving the deck"
+	opt_zone_type.item_selected.connect(func(index): hbox_move.visible = index == 1)
 	opt_allow_move.button_pressed = true
 	hbox_move.add_child(opt_allow_move)
 	vbox.add_child(hbox_move)
@@ -937,7 +871,7 @@ func update_local_hand_count():
 	var count = 0
 	if hand_zone:
 		for child in hand_zone.get_children():
-			if child.has_meta("component_category") and child.get_meta("component_category") == "card":
+			if not child.is_queued_for_deletion() and child.has_meta("component_category") and child.get_meta("component_category") == "card":
 				count += 1
 	realtime_client.send_broadcast("opponent_hand_updated", {
 		"player_name": Global.online_player_name,
@@ -1014,6 +948,7 @@ func _open_zone_settings(zone: Control):
 	var settings = zone.get_meta("zone_settings")
 	opt_purpose.selected = settings["purpose"]
 	opt_face.selected = settings["face"]
+	opt_allow_move.get_parent().visible = z_type == "Deck Zone"
 	opt_allow_move.button_pressed = settings.get("allow_move", true)
 	var has_max = settings.get("has_max_cards", false)
 	opt_has_max_cards.button_pressed = has_max
@@ -1224,7 +1159,7 @@ func _show_asset_selector(type: String):
 	if shuffle_check:
 		shuffle_check.visible = (type == "deck")
 		
-	asset_selector.title = "Select Online " + type.capitalize()
+	asset_selector.title = "Select " + type.capitalize()
 	
 	if type == "card":
 		SupabaseService.fetch_all_cards(func(status, data):
@@ -1237,7 +1172,7 @@ func _show_asset_selector(type: String):
 			if status == 200 and typeof(data) == TYPE_ARRAY:
 				for deck_row in data:
 					_create_online_selector_button(deck_row, "deck")
-		)
+		, true)
 				
 	asset_selector.popup_centered()
 
@@ -1289,13 +1224,14 @@ func _create_online_selector_button(row: Dictionary, type: String):
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	
 	if type == "card":
-		var img_url = data.get("image_path", "")
+		var img_url = preload("res://scripts/CardNameFace.gd").image_path(data)
 		if img_url != "":
 			SupabaseService.get_texture_or_load(img_url, func(texture):
 				if texture and is_instance_valid(tex):
 					tex.texture = texture
 			, self)
 		lbl.text = data.get("name", "Unknown")
+		if img_url == "": preload("res://scripts/CardNameFace.gd").show_on(tex, data)
 	else:
 		lbl.text = data.get("deck_name", "Deck")
 		if data.has("groups") and data["groups"].size() > 0:
@@ -1304,16 +1240,16 @@ func _create_online_selector_button(row: Dictionary, type: String):
 				var first_card_uuid = g["cards"].keys()[0]
 				if FileAccess.file_exists(first_card_uuid):
 					var local_card = _load_card_data_from_path(first_card_uuid)
-					var image_path = str(local_card.get("image_path", ""))
+					var image_path = preload("res://scripts/CardNameFace.gd").image_path(local_card)
 					if not image_path.is_empty(): _load_texture_async_for_rect(image_path, tex)
+					else: preload("res://scripts/CardNameFace.gd").show_on(tex, local_card)
 				else:
 					SupabaseService.request_supabase("/rest/v1/cards?id=eq." + first_card_uuid.uri_encode(), HTTPClient.METHOD_GET, null, Callable(), func(status, res):
 						if status == 200 and typeof(res) == TYPE_ARRAY and res.size() > 0:
 							var c_row = res[0]
-							var c_stats = c_row.get("stats", {})
-							var c_img = c_row.get("image_url", "")
-							if c_img == "" and c_stats.has("image_path"):
-								c_img = c_stats["image_path"]
+							var c_img = preload("res://scripts/CardNameFace.gd").image_path(c_row)
+							if c_img == "":
+								if is_instance_valid(tex): preload("res://scripts/CardNameFace.gd").show_on(tex, c_row)
 							if c_img != "":
 								SupabaseService.get_texture_or_load(c_img, func(texture):
 									if texture and is_instance_valid(tex):
@@ -1376,7 +1312,7 @@ func _create_online_selector_button(row: Dictionary, type: String):
 					_set_card_face_down(spawned_obj, true)
 				
 				var allow_move = settings.get("allow_move", true)
-				if not allow_move and "locked" in spawned_obj:
+				if type == "deck" and not allow_move and "locked" in spawned_obj:
 					spawned_obj.locked = true
 					
 				_setup_changeling(spawned_obj, type)
@@ -1688,6 +1624,10 @@ func _spawn_other_object(image_path: String) -> Control:
 	return root_obj
 
 func spawn_deck_object(deck_data: Dictionary):
+	deck_data = preload("res://scripts/AssetBundle.gd").pack_deck(deck_data)
+	preload("res://scripts/AssetBundle.gd").hydrate(deck_data)
+	for ref in deck_data.get("inserted_cards", {}):
+		stack_drop.cache_card(ref, deck_data.inserted_cards[ref])
 	var root_obj = Control.new()
 	root_obj.name = "Deck_" + str(Time.get_ticks_usec() % 1000000) + "_" + str(randi() % 1000)
 	root_obj.set_meta("component_id", root_obj.name)
@@ -1759,16 +1699,13 @@ func spawn_deck_object(deck_data: Dictionary):
 
 func spawn_card_object(card_data: Dictionary, auto_add: bool = true) -> Control:
 	var root_obj = TextureRect.new()
+	root_obj.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_obj.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	root_obj.name = "Card_" + str(Time.get_ticks_usec() % 1000000) + "_" + str(randi() % 1000)
 	root_obj.set_meta("component_id", root_obj.name)
 	
 	var has_image = false
-	var img_path = ""
-	if card_data.has("image_url") and card_data["image_url"] != "":
-		img_path = card_data["image_url"]
-	elif card_data.has("image_path") and card_data["image_path"] != "":
-		img_path = card_data["image_path"]
+	var img_path = preload("res://scripts/CardNameFace.gd").image_path(card_data)
 		
 	if img_path != "":
 		if img_path.begins_with("http"):
@@ -1799,11 +1736,7 @@ func spawn_card_object(card_data: Dictionary, auto_add: bool = true) -> Control:
 	root_obj.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	
 	if not has_image:
-		var bg = ColorRect.new()
-		bg.color = Color(0.2, 0.2, 0.2, 0.8)
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		bg.show_behind_parent = true
-		root_obj.add_child(bg)
+		preload("res://scripts/CardNameFace.gd").show_on(root_obj, card_data, false)
 		
 		root_obj.custom_minimum_size = Vector2(150, 210)
 		root_obj.size = Vector2(150, 210)
@@ -1823,7 +1756,9 @@ func spawn_card_object(card_data: Dictionary, auto_add: bool = true) -> Control:
 	name_lbl.add_theme_constant_override("outline_size", 4)
 	
 	name_lbl.hide()
-	root_obj.mouse_entered.connect(func(): name_lbl.show())
+	root_obj.mouse_entered.connect(func():
+		if has_image and not root_obj.get_meta("is_face_down", false): name_lbl.show()
+	)
 	root_obj.mouse_exited.connect(func(): name_lbl.hide())
 	
 	root_obj.add_child(name_lbl)
@@ -1854,6 +1789,8 @@ func spawn_card_object(card_data: Dictionary, auto_add: bool = true) -> Control:
 	if root_obj.has_signal("double_clicked"):
 		root_obj.double_clicked.connect(func(): _on_card_double_clicked(root_obj))
 		
+	root_obj.pile_anchor_at_press = func(): return CardPiles.click_anchor(root_obj, is_test_mode)
+	root_obj.pile_clicked.connect(func(target): CardPiles.draw(self, target))
 	root_obj.set_meta("component_category", "card")
 	root_obj.set_meta("card_data", card_data)
 	root_obj.z_index = 2  # อยู่เหนือ zone (z=0) เสมอ
@@ -1960,7 +1897,7 @@ func _add_rotate_handle(target_node: Control):
 	
 	if is_test_mode: handle.hide()
 	target_node.mouse_entered.connect(func():
-		if is_test_mode and not target_node.get_meta("in_hand", false):
+		if is_test_mode and target_node.get_meta("component_category", "") != "zone" and not target_node.get_meta("in_hand", false):
 			handle.show()
 	)
 	target_node.mouse_exited.connect(func():
@@ -2095,6 +2032,7 @@ func _spawn_zone(zone_type: String, broadcast: bool = true) -> Control:
 	
 	var vbox = VBoxContainer.new()
 	vbox.name = "VBoxContainer"
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	var surface = Panel.new()
@@ -2364,6 +2302,9 @@ func _on_online_field_custom_action(action: String):
 		if selected.size() > 0:
 			var idx = selected[0]
 			var field_row = online_fields_cache[idx]
+			if not AccountSession.signed_in() or field_row.get("owner_id", "") != AccountSession.user_id():
+				BrowserFiles.show_error(self, "ลบได้เฉพาะสนามในบัญชีของคุณ")
+				return
 			var db_id = field_row.get("id", "")
 			if db_id != "":
 				var confirm_del = ConfirmationDialog.new()
@@ -2426,11 +2367,13 @@ func _on_save_field_confirmed():
 	if _save_dest_is_local:
 		field_file_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 		field_file_dialog.current_file = f_name + ".json"
+		preload("res://scripts/LocalLibrary.gd").configure_dialog(field_file_dialog, "fields")
 		field_file_dialog.popup_centered()
 	else:
 		_do_save_field_online(f_name)
 
 func _do_save_field_online(f_name: String):
+	if not preload("res://scripts/LocalLibrary.gd").require_account(self): return
 	var db_id = field_canvas.get_meta("db_id", "")
 	
 	var canvas_settings = {
@@ -2525,6 +2468,11 @@ func _do_save_field_online(f_name: String):
 			add_child(err_dialog)
 			err_dialog.popup_centered()
 			
+	var prepared = await preload("res://scripts/AssetBundle.gd").prepare(components_layout)
+	if not prepared.ok:
+		BrowserFiles.show_error(self, "บันทึกภาพของสนามไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง")
+		return
+	components_layout = prepared.value
 	if db_id != "":
 		SupabaseService.update_field(db_id, f_name, canvas_settings, components_layout, on_save_complete)
 	else:
@@ -2584,6 +2532,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	local_btn.add_theme_stylebox_override("normal", btn_normal)
 	local_btn.add_theme_stylebox_override("hover", btn_hover)
 	local_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_local.call()
 	)
@@ -2613,6 +2562,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	online_btn.add_theme_stylebox_override("normal", online_style_normal)
 	online_btn.add_theme_stylebox_override("hover", online_style_hover)
 	online_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_online.call()
 	)
@@ -2675,7 +2625,7 @@ func _on_online_field_load_confirmed():
 		
 		var load_document = func():
 			_load_field_from_dict(layout_data)
-			field_canvas.set_meta("db_id", field_row.get("id", ""))
+			field_canvas.set_meta("db_id", field_row.get("id", "") if field_row.get("owner_id", "") == AccountSession.user_id() and AccountSession.signed_in() else "")
 		if is_instance_valid(editor_document): editor_document.request_exit(load_document)
 		else: load_document.call()
 
@@ -2839,8 +2789,8 @@ func _load_field_from_dict(layout_data: Dictionary, restore_snapshot: bool = fal
 		# 1. Apply Canvas Properties
 		var canvas_data = layout_data["canvas"]
 		field_canvas.set_meta("field_name", canvas_data.get("field_name", "Main Field"))
-		field_canvas.size = Vector2(canvas_data.get("size_x", 1500), canvas_data.get("size_y", 1000))
-		field_canvas.custom_minimum_size = field_canvas.size
+		field_canvas.custom_minimum_size = Vector2(canvas_data.get("size_x", 1500), canvas_data.get("size_y", 1000))
+		field_canvas.size = field_canvas.custom_minimum_size
 		field_canvas.rotation_degrees = canvas_data.get("rotation_degrees", 0.0)
 		if Global.online_player_role == "Guest":
 			field_canvas.rotation_degrees += 180.0
@@ -3110,25 +3060,29 @@ func _init_field_settings():
 func _apply_card_size(card_obj: Control, field: Control, target_zone: Control = null):
 	var w = float(field.get_meta("card_custom_width", 0))
 	var h = float(field.get_meta("card_custom_height", 0))
-	var final_w = 150.0
-	var final_h = 210.0
+	var card_data = card_obj.get_meta("card_data", {})
+	var stats = card_data.get("stats", card_data)
+	var base_w = maxf(1.0, float(stats.get("card_width", 150)))
+	var base_h = maxf(1.0, float(stats.get("card_height", 210)))
+	var final_w = base_w
+	var final_h = base_h
 	
 	if w > 0 and h > 0:
 		final_w = w
 		final_h = h
 	elif w > 0:
 		final_w = w
-		final_h = w * (210.0 / 150.0)
+		final_h = w * (base_h / base_w)
 	elif h > 0:
 		final_h = h
-		final_w = h * (150.0 / 210.0)
+		final_w = h * (base_w / base_h)
 	else:
 		if target_zone:
 			var z_w = target_zone.size.x
 			var z_h = target_zone.size.y
-			var scale_factor = min(z_w / 150.0, z_h / 210.0)
-			final_w = 150.0 * scale_factor
-			final_h = 210.0 * scale_factor
+			var scale_factor = min(z_w / base_w, z_h / base_h)
+			final_w = base_w * scale_factor
+			final_h = base_h * scale_factor
 			
 	card_obj.custom_minimum_size = Vector2(final_w, final_h)
 	card_obj.size = Vector2(final_w, final_h)
@@ -3163,8 +3117,8 @@ func _open_field_settings(target_field: Control = null):
 func _on_field_settings_confirmed():
 	if not is_instance_valid(current_editing_field): return
 	current_editing_field.set_meta("field_name", field_name_input.text)
-	current_editing_field.size = Vector2(field_size_x.value, field_size_y.value)
-	current_editing_field.custom_minimum_size = current_editing_field.size
+	current_editing_field.custom_minimum_size = Vector2(field_size_x.value, field_size_y.value)
+	current_editing_field.size = current_editing_field.custom_minimum_size
 	current_editing_field.rotation_degrees = field_rot.value
 	
 	current_editing_field.set_meta("field_perms", {
@@ -3540,49 +3494,9 @@ func _on_card_drag_ended(card: Control, drop_position: Variant = null):
 	
 	Global.play_sfx("res://SFX/Throw Card.ogg")
 	
-	_hovered_deck_node = null
-	_hover_deck_time = 0.0
-	
+	if is_test_mode and stack_drop.drop(self, card, drop_point): return
 	var was_in_hand = card.get_meta("in_hand", false)
-	
-	# ตรวจสอบการปล่อยใน deck viewer
-	if is_instance_valid(deck_viewer_dialog) and deck_viewer_dialog.visible and deck_viewer_dragging_card == card:
-		var local_mouse = deck_viewer_dialog.get_local_mouse_position()
-		if Rect2(Vector2.ZERO, deck_viewer_dialog.size).has_point(local_mouse):
-			var index = _get_drop_index_at_global_position(get_global_mouse_position())
-			var card_data = card.get_meta("card_data", {})
-			var card_path = card_data.get("file_path", "")
-			if card_path == "":
-				card_path = card_data.get("image_path", "")
-				
-			if card_path != "":
-				var target_index = deck_viewer_grid.insert_indicator_index
-				if target_index == -1:
-					target_index = _get_drop_index_at_global_position(get_global_mouse_position())
-					
-				deck_viewer_grid.set_insert_indicator(-1)
-				target_index = clamp(target_index, 0, deck_viewer_cards.size())
-				deck_viewer_cards.insert(target_index, card_path)
-				
-				deck_viewer_inserting_card = card
-				inserting_card_index = target_index
-				
-				card.hide()
-				
-				# สร้าง node ใหม่และใส่ที่ตำแหน่ง drop แทนการ refresh ทั้งหมด เพื่อให้ animate ได้
-				var card_node = _create_deck_viewer_card_node(card_path, target_index, true)
-				deck_viewer_grid.add_child(card_node)
-				deck_viewer_grid.move_child(card_node, target_index)
-				card_node.position = deck_viewer_grid.get_local_mouse_position()
-				_update_deck_viewer_labels()
-				deck_viewer_grid.update_layout(true)
-				
-				deck_viewer_dragging_card = null
-				
-				if was_in_hand:
-					_update_hand_zone_sizing.call_deferred()
-				return
-	
+
 	# ตรวจว่าปล่อยการ์ดใน hand zone หรือเปล่า
 	if hand_scroll and hand_scroll.visible:
 		if hand_scroll.get_global_rect().has_point(drop_point):
@@ -3639,24 +3553,6 @@ func _on_card_drag_ended(card: Control, drop_position: Variant = null):
 	else:
 		card.scale = Vector2.ONE
 	
-	var card_local_center = card.position + card.size / 2.0
-	
-	# เช็คว่าปล่อยทับ deck หรือเปล่า
-	var dropped_on_deck: Control = null
-	for child in field_canvas.get_children():
-		if child == card: continue
-		if child.has_meta("component_category") and child.get_meta("component_category") == "deck":
-			var deck_local_rect = Rect2(child.position, child.size)
-			if deck_local_rect.has_point(card_local_center):
-				dropped_on_deck = child
-				break
-				
-	if dropped_on_deck:
-		var middle_y = dropped_on_deck.position.y + dropped_on_deck.size.y / 2.0
-		var put_to_top = card_local_center.y < middle_y
-		_insert_card_into_deck(card, dropped_on_deck, put_to_top)
-		return
-	
 	preload("res://scripts/TabletopPlacement.gd").place_card(self, card, drop_point)
 
 	var prev_zone = null
@@ -3705,72 +3601,14 @@ func _on_card_drag_moved(card: Control):
 		var c_id = card.get_meta("component_id", card.name)
 		realtime_client.broadcast_card_moved(c_id, parent_name, card.position)
 		
-	if not is_test_mode: return
-	
-	# ถ้า deck viewer เปิดอยู่เพราะการ์ดใบนี้ และการ์ดลากออกนอก panel → ปิด deck viewer
-	if deck_viewer_dragging_card == card and is_instance_valid(deck_viewer_dialog) and deck_viewer_dialog.visible:
-		var local_mouse = deck_viewer_dialog.get_local_mouse_position()
-		var has_mouse = Rect2(Vector2.ZERO, deck_viewer_dialog.size).has_point(local_mouse)
-		if has_mouse:
-			deck_viewer_has_entered = true
-			var new_index = _get_drop_index_at_global_position(get_global_mouse_position())
-			deck_viewer_grid.set_insert_indicator(new_index)
-		elif deck_viewer_has_entered:
-			print("[Drag Moved] Mouse left panel! Closing deck viewer.")
-			_close_deck_viewer_keep_card()
-	
-	# ถ้าเมาส์อยู่ใน hand_scroll และการ์ดอยู่บนมือ ให้สลับตำแหน่งและข้ามการตรวจจับโซนสนาม
-	if hand_scroll and hand_scroll.visible and card.get_meta("in_hand", false):
-		if hand_scroll.get_global_rect().has_point(get_global_mouse_position()):
-			_handle_hand_reorder(card)
-			var prev_zone = card.get_meta("current_hovered_zone", null)
-			if prev_zone:
-				_clear_zone_highlight(prev_zone)
-				card.set_meta("current_hovered_zone", null)
-			_highlight_card(card, false)
-			_hovered_deck_node = null
-			_hover_deck_time = 0.0
-			return
-
-	var card_rect = Rect2(card.global_position, card.size * card.scale)
-	var card_center = card_rect.get_center()
-	
-	# ตรวจว่าลากการ์ดมาค้างเหนือเด็คหรือเปล่า
-	var over_deck: Control = null
-	for child in field_canvas.get_children():
-		if child == card: continue
-		if child.has_meta("component_category") and child.get_meta("component_category") == "deck":
-			var deck_rect = Rect2(child.global_position, child.size * child.scale)
-			if deck_rect.has_point(card_center):
-				over_deck = child
-				break
-				
-	if over_deck:
-		if _hovered_deck_node != over_deck:
-			_hovered_deck_node = over_deck
-			_hover_deck_time = 0.0
-	else:
-		if _hovered_deck_node != null:
-			_hovered_deck_node = null
-			_hover_deck_time = 0.0
-	
-	var target_zone = preload("res://scripts/TabletopPlacement.gd").surface_at(field_canvas, get_global_mouse_position(), [card])
-	if target_zone.get_meta("component_category", "") != "zone" or not _will_zone_accept_card(target_zone, card): target_zone = null
-
-	var prev_zone = card.get_meta("current_hovered_zone", null)
-	if prev_zone != target_zone:
-		if prev_zone:
-			_clear_zone_highlight(prev_zone)
-		if target_zone:
-			_highlight_zone(target_zone)
-		card.set_meta("current_hovered_zone", target_zone)
-		
-	if target_zone:
-		_highlight_card(card, true)
-	else:
-		_highlight_card(card, false)
+	if not is_test_mode or card.get_meta("component_category", "") != "card": return
+	var point := get_global_mouse_position()
+	stack_drop.moved(self, card, point)
+	if card.get_meta("in_hand", false) and hand_scroll and hand_scroll.visible and stack_drop.hit(hand_scroll, point):
+		_handle_hand_reorder(card)
 
 func _on_card_drag_started(card: Control):
+	if is_test_mode and card.get_meta("component_category", "") == "card": stack_drop.begin(card)
 	var hand_tween = card.get_meta("hand_tween") if card.has_meta("hand_tween") else null
 	if hand_tween is Tween and hand_tween.is_valid(): hand_tween.kill()
 	Global.play_sfx("res://SFX/Draw sfx.ogg")
@@ -3847,14 +3685,14 @@ func _orient_card_in_hand(card: Control):
 func _update_hand_zone_sizing():
 	# Also normalize cards inserted directly by deck/viewer paths while collapsed.
 	for card in hand_zone.get_children():
-		if card is Control: _orient_card_in_hand(card)
+		if card is Control and not card.is_queued_for_deletion(): _orient_card_in_hand(card)
 	if _hand_collapsed or not hand_scroll.visible: return
 	
 	# Total height available for hand zone
 	var zone_h = abs(hand_scroll.offset_top) - HAND_BAR_HEIGHT - 14.0
 	if zone_h < 20: return
 	
-	var cards = hand_zone.get_children()
+	var cards = hand_zone.get_children().filter(func(card): return not card.is_queued_for_deletion())
 	var child_count = cards.size()
 	
 	# Always hide hand_hscroll since we use dynamic overlapping card layout
@@ -3987,10 +3825,7 @@ func _handle_card_dropped_on_zone(card: Control, zone: Control):
 		elif face == 0:
 			_set_card_face_down(card, false)
 			
-		var allow_move = settings.get("allow_move", true)
-		if not allow_move:
-			if "locked" in card:
-				card.locked = true
+		card.locked = false
 				
 	elif purpose == 1: # Select
 		# Visual effect
@@ -4208,7 +4043,10 @@ func _init_tabletop_viewers():
 	peeker_prompt_dialog.add_child(hb)
 	peeker_prompt_dialog.confirmed.connect(func():
 		if is_instance_valid(peeker_deck_target):
-			_open_deck_peeker_with_count(peeker_deck_target, int(peeker_prompt_spinbox.value))
+			if peeker_deck_target.get_meta("component_category", "") == "deck":
+				_open_deck_peeker_with_count(peeker_deck_target, int(peeker_prompt_spinbox.value))
+			else:
+				_open_zone_viewer(peeker_deck_target, int(peeker_prompt_spinbox.value))
 	)
 	add_child(peeker_prompt_dialog)
 
@@ -4372,9 +4210,13 @@ func _show_tabletop_context_menu(node: Control, type: String):
 	context_tabletop_node = node
 	tabletop_popup_menu.clear()
 	# ลบ metadata เด็คที่ค้างไว้
-	tabletop_popup_menu.remove_meta("target_deck")
+	if tabletop_popup_menu.has_meta("target_deck"): tabletop_popup_menu.remove_meta("target_deck")
 	
-	if type == "card":
+	var cards: Array[Control] = []
+	if type in ["zone", "card"]: cards = CardPiles.members(node)
+	if cards.size() >= 2:
+		CardPiles.add_menu(tabletop_popup_menu, cards)
+	elif type == "card":
 		var current_rot = node.rotation_degrees
 		var is_tapped = abs(current_rot) > 45.0
 		tabletop_popup_menu.add_item("Untap" if is_tapped else "Tap (90°)", 10)
@@ -4394,16 +4236,11 @@ func _show_tabletop_context_menu(node: Control, type: String):
 		var down = node.get_meta("deck_data", {}).get("pile_face_down", false)
 		tabletop_popup_menu.add_item("Flip Deck Face Up" if down else "Flip Deck Face Down", 24)
 		
-	elif type == "zone":
-		var settings = node.get_meta("zone_settings", {})
-		if settings.get("purpose", 0) == 0: # Place
-			var card_count = 0
-			for child in node.get_children():
-				if child.has_meta("component_category") and child.get_meta("component_category") in ["card", "deck"]:
-					card_count += 1
-			tabletop_popup_menu.add_item("View Cards in Pile (%d)" % card_count, 30)
-			tabletop_popup_menu.add_item("Shuffle Pile", 31)
-			
+	var zone = preload("res://scripts/ZonePresentation.gd").pile_for(node)
+	if zone and cards.size() < 2:
+		if tabletop_popup_menu.item_count > 0: tabletop_popup_menu.add_separator()
+		tabletop_popup_menu.add_item("View Cards in Pile (%d)" % CardPiles.members(zone).size(), 30)
+
 	if tabletop_popup_menu.item_count > 0:
 		tabletop_popup_menu.position = get_viewport().get_mouse_position()
 		tabletop_popup_menu.popup()
@@ -4443,10 +4280,21 @@ func _on_tabletop_popup_menu_id_pressed(id: int):
 			
 		24: # Flip the entire stack, including its order.
 			_flip_deck_programmatically(context_tabletop_node)
-		30: # View Cards
-			_open_zone_viewer(context_tabletop_node)
-		31: # Shuffle Zone Pile
-			_shuffle_zone_pile(context_tabletop_node)
+		30:
+			_open_zone_viewer(CardPiles.anchor(context_tabletop_node))
+		31:
+			CardPiles.command(self, context_tabletop_node, "shuffle")
+		32:
+			CardPiles.draw(self, context_tabletop_node)
+		33:
+			CardPiles.command(self, context_tabletop_node, "flip")
+		34:
+			peeker_deck_target = CardPiles.anchor(context_tabletop_node)
+			var count := CardPiles.members(peeker_deck_target).size()
+			if count > 0:
+				peeker_prompt_spinbox.max_value = count
+				peeker_prompt_spinbox.value = mini(3, count)
+				peeker_prompt_dialog.popup_centered()
 
 func _toggle_card_tap(card: Control, broadcast: bool = true):
 	var cur_rot = int(round(card.rotation_degrees)) % 360
@@ -4490,36 +4338,10 @@ func _send_card_to_deck(card: Control, to_top: bool):
 		print("No deck found on the tabletop to send the card to!")
 
 func _insert_card_into_deck(card: Control, deck: Control, to_top: bool, broadcast: bool = true):
-	var card_data = card.get_meta("card_data", {})
-	var card_path = card_data.get("file_path", "")
-	if card_path == "":
-		card_path = card_data.get("image_path", "")
-	
-	if card_path != "":
-		var draw_pile = deck.get_meta("draw_pile", [])
-		if to_top:
-			draw_pile.append(card_path)
-		else:
-			draw_pile.push_front(card_path)
-		deck.set_meta("draw_pile", draw_pile)
-		_update_deck_count_label(deck)
-		
-		if broadcast and is_instance_valid(realtime_client) and realtime_client.is_connected:
-			realtime_client.send_broadcast("card_inserted_into_deck", {
-				"card_name": card.name,
-				"deck_name": deck.name,
-				"to_top": to_top
-			})
-		if broadcast:
-			broadcast_action_log("%s เอาการ์ดคืนเข้ากองเด็ค (%s)" % [Global.online_player_name, deck.name])
-		
-		# อนิมเมจย่อการ์ดหายวาบเข้ากองเด็ค
-		var tween = create_tween()
-		tween.tween_property(card, "scale", Vector2.ZERO, 0.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tween.tween_callback(func():
-			if is_instance_valid(card):
-				card.queue_free()
-		)
+	var order := stack_drop.order_of(deck, card)
+	var depth := 0 if to_top else order.size()
+	if broadcast: stack_drop.commit(self, card, deck, depth, order)
+	else: stack_drop.place(self, card, deck, depth)
 
 func _play_shuffle_sfx():
 	Global.play_sfx("res://SFX/Draw sfx.ogg", 0.0, 0.8)
@@ -4636,7 +4458,8 @@ func _load_card_data_from_path(card_path: String) -> Dictionary:
 			card_data["file_path"] = card_path
 	elif SupabaseService.card_cache.has(card_path):
 		var row = SupabaseService.card_cache[card_path]
-		card_data = row.get("stats", {}).duplicate()
+		var stats = row.get("stats", {})
+		card_data = stats.duplicate() if stats is Dictionary else {}
 		card_data["name"] = row.get("name", "Untitled")
 		card_data["image_path"] = row.get("image_url", "")
 		card_data["file_path"] = row.get("id", "")
@@ -4659,7 +4482,7 @@ func _create_peeker_card_node(card_path: String, index: int) -> Control:
 	
 	var card_data = _load_card_data_from_path(card_path)
 	var card_name = card_data.get("name", "Unknown")
-	var img_path = card_data.get("image_path", "")
+	var img_path = preload("res://scripts/CardNameFace.gd").image_path(card_data)
 	
 	var tex = null
 	if img_path != "":
@@ -4679,11 +4502,7 @@ func _create_peeker_card_node(card_path: String, index: int) -> Control:
 	if tex:
 		tr.texture = tex
 	elif not img_path.begins_with("http"):
-		var bg = ColorRect.new()
-		bg.color = Color(0.2, 0.2, 0.2, 0.8)
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tr.add_child(bg)
-	vb.add_child(tr)
+		preload("res://scripts/CardNameFace.gd").show_on(tr, card_data)
 	
 	var name_lbl = Label.new()
 	name_lbl.text = card_name
@@ -4789,100 +4608,21 @@ func _on_peeker_dialog_confirmed():
 		peeker_deck_target.set_meta("draw_pile", draw_pile)
 		_update_deck_count_label(peeker_deck_target)
 
-func _open_zone_viewer(zone: Control):
-	zone_viewer_target = zone
+func _open_zone_viewer(target: Control, limit: int = 0):
+	if not is_instance_valid(target): return
+	zone_viewer_target = target
+	pile_view_limit = limit
 	_refresh_zone_viewer()
 	zone_viewer_dialog.popup_centered()
 
 func _refresh_zone_viewer():
-	for child in zone_viewer_grid.get_children():
-		child.queue_free()
-		
-	if not is_instance_valid(zone_viewer_target): return
-	
-	var cards_in_zone = []
-	for child in zone_viewer_target.get_children():
-		if child.has_meta("component_category") and child.get_meta("component_category") in ["card", "deck"]:
-			cards_in_zone.append(child)
-			
-	for card in cards_in_zone:
-		var item = PanelContainer.new()
-		item.custom_minimum_size = Vector2(120, 200)
-		
-		var vb = VBoxContainer.new()
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		item.add_child(vb)
-		
-		var tr = TextureRect.new()
-		tr.custom_minimum_size = Vector2(90, 126)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		if card is TextureRect and card.texture:
-			tr.texture = card.texture
-		else:
-			var bg = ColorRect.new()
-			bg.color = Color(0.2, 0.2, 0.2, 0.8)
-			bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-			tr.add_child(bg)
-		vb.add_child(tr)
-		
-		var card_name = "Unknown Card"
-		var card_data = card.get_meta("card_data", {})
-		if card_data.has("name"):
-			card_name = card_data["name"]
-			
-		var name_lbl = Label.new()
-		name_lbl.text = card_name
-		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		vb.add_child(name_lbl)
-		
-		var hb = HBoxContainer.new()
-		hb.alignment = BoxContainer.ALIGNMENT_CENTER
-		
-		var btn_hand = Button.new()
-		btn_hand.text = "Hand"
-		btn_hand.pressed.connect(func():
-			_pull_card_from_zone_to_hand(card)
-		)
-		hb.add_child(btn_hand)
-		
-		var btn_board = Button.new()
-		btn_board.text = "Board"
-		btn_board.pressed.connect(func():
-			_pull_card_from_zone_to_board(card)
-		)
-		hb.add_child(btn_board)
-		vb.add_child(hb)
-		
-		zone_viewer_grid.add_child(item)
+	CardPiles.refresh_viewer(self, true)
 
 func _pull_card_from_zone_to_hand(card: Control):
-	if is_instance_valid(card):
-		_add_card_to_hand(card)
-		_organize_remaining_zone_cards(zone_viewer_target)
-		_refresh_zone_viewer()
+	CardPiles.viewer_action(self, card, "hand")
 
 func _pull_card_from_zone_to_board(card: Control):
-	if is_instance_valid(card):
-		if card.get_parent():
-			card.get_parent().remove_child(card)
-		field_canvas.add_child(card)
-		card.global_position = get_viewport().size / 2.0 - card.size / 2.0
-		_apply_card_size(card, field_canvas, null)
-		card.set_meta("in_hand", false)
-		
-		_organize_remaining_zone_cards(zone_viewer_target)
-		_refresh_zone_viewer()
-
-func _organize_remaining_zone_cards(zone: Control):
-	if not is_instance_valid(zone): return
-	var cards = []
-	for child in zone.get_children():
-		if child.has_meta("component_category") and child.get_meta("component_category") in ["card", "deck"]:
-			cards.append(child)
-	for c in cards:
-		c.position = (zone.size / 2.0) - (c.size / 2.0)
+	CardPiles.viewer_action(self, card, "board")
 
 func _close_deck_viewer_keep_card():
 	# ปิด deck viewer แต่ไม่แตะการ์ดที่ยังลากอยู่
@@ -4917,29 +4657,6 @@ func _open_deck_viewer(deck: Control):
 	inserting_card_index = -1
 	deck_viewer_cards = deck.get_meta("draw_pile", []).duplicate()
 	_refresh_deck_viewer()
-	_center_deck_viewer_panel()
-
-func _open_deck_viewer_for_insertion(deck: Control, card: Control):
-	deck_viewer_target = deck
-	deck_viewer_inserting_card = card
-	deck_viewer_dragging_card = card  # track การ์ดที่ยังลากอยู่
-	deck_viewer_has_entered = false   # รีเซ็ตสถานะการลากเมาส์เข้ามาในพาเนล
-	
-	# ไม่ซ่อนการ์ด — การ์ดยังลากอยู่ตามปกติ
-	
-	deck_viewer_cards = deck.get_meta("draw_pile", []).duplicate()
-	
-	var card_data = card.get_meta("card_data", {})
-	var card_path = card_data.get("file_path", "")
-	if card_path == "":
-		card_path = card_data.get("image_path", "")
-		
-	# ไม่เพิ่มการ์ดลงใน array จนกว่าจะปล่อยเมาส์
-	inserting_card_index = -1
-	
-	_refresh_deck_viewer()
-	# สมมติตำแหน่งเริ่มต้น
-	deck_viewer_grid.set_insert_indicator(deck_viewer_cards.size())
 	_center_deck_viewer_panel()
 
 func _on_deck_viewer_confirmed():
@@ -5074,7 +4791,7 @@ func _create_deck_viewer_card_node(card_path: String, index: int, is_inserting: 
 	
 	var card_data = _load_card_data_from_path(card_path)
 	var card_name = card_data.get("name", "Unknown")
-	var img_path = card_data.get("image_path", "")
+	var img_path = preload("res://scripts/CardNameFace.gd").image_path(card_data)
 	
 	var tex = null
 	if img_path != "":
@@ -5094,11 +4811,7 @@ func _create_deck_viewer_card_node(card_path: String, index: int, is_inserting: 
 	if tex:
 		tr.texture = tex
 	elif not img_path.begins_with("http"):
-		var bg = ColorRect.new()
-		bg.color = Color(0.2, 0.2, 0.2, 0.8)
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tr.add_child(bg)
+		preload("res://scripts/CardNameFace.gd").show_on(tr, card_data)
 		
 	var name_lbl = Label.new()
 	name_lbl.text = card_name
@@ -5926,8 +5639,10 @@ func _on_load_field_pressed():
 			dialog.hide()
 			field_file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 			field_file_dialog.current_file = ""
-			field_file_dialog.popup_centered()
+			preload("res://scripts/LocalLibrary.gd").configure_dialog(field_file_dialog, "fields")
+			dialog.hide()
 			dialog.queue_free()
+			field_file_dialog.popup_centered()
 	)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)

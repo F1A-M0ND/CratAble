@@ -1,0 +1,78 @@
+[
+  {
+    "name": "username registration is the default",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "Thai username signup enters account without real email",
+    "passed": true
+  },
+  {
+    "name": "account displays username instead of internal identifier",
+    "passed": true
+  },
+  {
+    "name": "reload restores username account",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "duplicate name differing only in case is rejected",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "incorrect password rejected",
+    "passed": true
+  },
+  {
+    "name": "username recovery explains limitation without sending email",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "case-insensitive username login returns same owner",
+    "passed": true
+  },
+  {
+    "name": "username account receives its own library ownership",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "email signup option remains working",
+    "passed": true
+  },
+  {
+    "name": "email account cannot read username private library",
+    "passed": true
+  },
+  {
+    "name": "identifier fully entered",
+    "passed": true
+  },
+  {
+    "name": "email login remains working",
+    "passed": true
+  },
+  {
+    "name": "temporary card removed and both account sessions revoked",
+    "passed": true
+  }
+]

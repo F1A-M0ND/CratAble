@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+const NameFace = preload("res://scripts/CardNameFace.gd")
+var displayed_card: Dictionary = {}
+
 @onready var background = $Background
 @onready var main_layout = $MainLayout
 @onready var card_image = $MainLayout/CardImage
@@ -33,11 +36,13 @@ func _ready():
 
 func _on_card_image_gui_input(event: InputEvent):
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		if card_image.texture != null:
+		if card_image.texture != null or NameFace.active(card_image):
 			show_fullscreen()
 
 func show_fullscreen():
 	zoom_image.texture = card_image.texture
+	NameFace.clear(zoom_image)
+	if NameFace.active(card_image): NameFace.show_on(zoom_image, displayed_card)
 	zoom_image.scale = Vector2(1, 1)
 	zoom_image.position = Vector2(0, 0)
 	fullscreen_viewer.modulate.a = 0.0
@@ -123,6 +128,9 @@ func show_card(card_data: Variant):
 	# Clear old data
 	name_label.text = final_data.get("name", "Unknown Card")
 	card_image.texture = null
+	displayed_card = final_data
+	NameFace.clear(card_image)
+	NameFace.clear(zoom_image)
 	
 	for child in stats_grid.get_children():
 		child.queue_free()
@@ -130,12 +138,9 @@ func show_card(card_data: Variant):
 		child.queue_free()
 		
 	# Populate new data
-	var image_src = ""
-	if final_data.has("image_url") and final_data["image_url"] != "":
-		image_src = final_data["image_url"]
-	elif final_data.has("image_path") and final_data["image_path"] != "":
-		image_src = final_data["image_path"]
+	var image_src = NameFace.image_path(final_data)
 		
+	if image_src == "": NameFace.show_on(card_image, final_data)
 	if image_src != "":
 		if image_src.begins_with("http"):
 			SupabaseService.get_texture_or_load(image_src, func(tex):

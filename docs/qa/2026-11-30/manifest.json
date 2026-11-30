@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-30",
+  "base_commit": "50097a937b69c80c38be132d2bea2dd3f1e07602",
+  "uncommitted_changes_included": true,
+  "browser_versions": {
+    "chrome": "158.0.8127.88",
+    "edge": "158.0.4370.45"
+  },
+  "godot": "4.6.1.stable.official.14d19694e",
+  "test_counts": {
+    "local": 320,
+    "workflow": 23,
+    "accounts": 33,
+    "online": 45,
+    "browser": 84,
+    "immediate_signup": 6
+  },
+  "confirm_email": false,
+  "sha256": {
+    "build/web/index.html": "abe9a8589ce5a947155a89fd330ce151dec29df754ca32dea51a9bef47c1e7e4",
+    "build/web/index.pck": "4915bdc322861d3baa1aec81f65019073fb1a3d3f7b556a68883662483ca202e",
+    "build/web/index.wasm": "99962b29677e42f3ba0258bd90fdc52ad90295954c4473e816ad02cfe5ff1d4f"
+  },
+  "pending": [
+    "Real recovery-email delivery",
+    "Public HTTPS deployment and two physical laptop checks",
+    "120fps video experiment and eight participant SEQ study"
+  ]
+}

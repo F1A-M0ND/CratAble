@@ -182,6 +182,7 @@ func _on_join_room_clicked(room: Dictionary):
 		_join_room_with_password(room, "")
 
 func _join_room_with_password(room: Dictionary, password: String):
+	if not preload("res://scripts/LocalLibrary.gd").require_account(self): return
 	if joining_room: return
 	joining_room = true
 	var guest_name = "Guest_" + str(randi() % 1000)
@@ -291,6 +292,7 @@ func _on_select_field_pressed():
 				err.popup_centered()
 		)
 	else:
+		preload("res://scripts/LocalLibrary.gd").configure_dialog(field_file_dialog, "fields")
 		field_file_dialog.popup_centered()
 
 func _on_online_field_confirmed():
@@ -303,6 +305,8 @@ func _on_online_field_confirmed():
 
 func _on_confirm_create_pressed():
 	if is_online_mode:
+		if $RoomCreatorPanel/VBoxContainer/ConfirmBtn.disabled: return
+		if not preload("res://scripts/LocalLibrary.gd").require_account(self): return
 		if Global.loaded_field_data.is_empty():
 			var err_dialog = AcceptDialog.new()
 			err_dialog.title = "Selection Required"
@@ -316,6 +320,14 @@ func _on_confirm_create_pressed():
 			room_name = "Room_" + str(randi() % 1000)
 		var password = $RoomCreatorPanel/VBoxContainer/Password.text
 		var desc = $RoomCreatorPanel/VBoxContainer/Desc.text
+		$RoomCreatorPanel/VBoxContainer/ConfirmBtn.disabled = true
+		var shared = await preload("res://scripts/AssetBundle.gd").prepare(Global.loaded_field_data, true)
+		if not is_instance_valid(self): return
+		if not shared.ok:
+			$RoomCreatorPanel/VBoxContainer/ConfirmBtn.disabled = false
+			BrowserFiles.show_error(self, "เตรียมภาพของสนามสำหรับห้องไม่ได้ กรุณาลองใหม่")
+			return
+		Global.loaded_field_data = shared.value
 		var host_name = "Host_" + str(randi() % 1000)
 		
 		Global.online_player_role = "Host"

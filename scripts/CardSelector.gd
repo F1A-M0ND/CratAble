@@ -29,17 +29,6 @@ func _load_existing_cards():
 	loaded_cards.clear()
 	for child in card_list.get_children():
 		child.queue_free()
-	if OS.has_feature("web"):
-		var directory = DirAccess.open("user://cards")
-		if directory:
-			for filename in directory.get_files():
-				if filename.ends_with(".json"):
-					var path = "user://cards/" + filename
-					var data = JSON.parse_string(FileAccess.get_file_as_string(path))
-					if data is Dictionary:
-						data["_local_path"] = path
-						_create_card_thumbnail(data)
-		
 	_load_cloud_cards()
 
 func _load_cloud_cards():
@@ -49,10 +38,12 @@ func _load_cloud_cards():
 
 func _on_cloud_cards_loaded(status, data):
 	if status == 200 and data is Array:
-		var local_count = loaded_cards.size()
+		loaded_cards.clear()
+		for child in card_list.get_children(): child.queue_free()
+		var local_count = data.filter(func(row): return row.has("_local_path")).size()
 		for card_row in data:
 			_create_card_thumbnail(card_row)
-		library_status.text = "การ์ดออนไลน์ %d ใบ" % data.size()
+		library_status.text = "การ์ดออนไลน์ %d ใบ" % (data.size() - local_count)
 		if OS.has_feature("web"):
 			library_status.text += "   ·   บนเบราว์เซอร์นี้ %d ใบ" % local_count
 		_filter_cards()
@@ -84,9 +75,7 @@ func _create_card_thumbnail(card_row: Dictionary):
 	tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	
 	# Load image asynchronously
-	var img_url = card_row.get("image_url", card_row.get("image_path", ""))
-	if img_url == "" and stats_data.has("image_path"):
-		img_url = stats_data["image_path"]
+	var img_url = preload("res://scripts/CardNameFace.gd").image_path(card_row)
 		
 	if img_url != "":
 		if img_url.begins_with("http"):
@@ -99,6 +88,7 @@ func _create_card_thumbnail(card_row: Dictionary):
 			if img.load(img_url) == OK:
 				tex.texture = ImageTexture.create_from_image(img)
 		
+	if img_url == "": preload("res://scripts/CardNameFace.gd").show_on(tex, card_row)
 	var lbl = Label.new()
 	lbl.text = card_name_str
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -192,7 +182,8 @@ func _on_create_new_pressed():
 	Global.switch_scene("res://scenes/CardEditor.tscn")
 
 func _on_existing_card_pressed(card_row: Dictionary):
-	Global.current_card_data = card_row
+	Global.current_card_data = card_row.duplicate(true)
+	if card_row.has("_local_path"): Global.current_card_data.erase("id")
 	Global.switch_scene("res://scenes/CardEditor.tscn")
 
 func _on_back_pressed():

@@ -18,6 +18,10 @@ signal drag_started
 signal drag_ended
 signal drag_moved
 signal drag_scrolled(button_index)
+signal pile_clicked(anchor: Control)
+var pile_anchor_at_press: Callable
+var _pending_pile: Control
+var _press_point := Vector2.ZERO
 
 var _click_start_pos = Vector2.ZERO
 var _is_double_clicking = false
@@ -47,6 +51,7 @@ func force_exit_hover():
 
 func _on_mouse_entered():
 	if locked or dragging: return
+	if pile_anchor_at_press.is_valid() and is_instance_valid(pile_anchor_at_press.call()): return
 	if is_hovering: return
 	# บังคับให้ instance ก่อนหน้า exit ก่อน → มีแค่ใบเดียวที่ hover ได้ในเวลาเดียวกัน
 	if DraggableControl._hovered_instance and DraggableControl._hovered_instance != self:
@@ -80,6 +85,9 @@ func _on_mouse_exited():
 func _gui_input(event):
 	if locked:
 		var category = get_meta("component_category", "")
+		if category == "zone" and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+			right_clicked.emit()
+			return
 		if event is InputEventMouseButton and category in ["dice", "deck"]:
 			if event.button_index == MOUSE_BUTTON_LEFT:
 				if event.pressed:
@@ -93,24 +101,24 @@ func _gui_input(event):
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				if event.double_click:
+				_pending_pile = pile_anchor_at_press.call() if pile_anchor_at_press.is_valid() else null
+				if is_instance_valid(_pending_pile):
+					_press_point = get_global_mouse_position()
+					return
+				# Decks and dice have no double-click action: rapid clicks must still act.
+				if event.double_click and get_meta("component_category", "") not in ["deck", "dice"]:
 					dragging = false
 					_is_double_clicking = true
 					double_clicked.emit()
 					return
 				_is_double_clicking = false
-				force_exit_hover()
-				if hover_tween: hover_tween.kill()
-				scale = base_scale
-				dragging = true
-				queue_redraw()
-				_click_start_pos = global_position
-				pivot_offset = size / 2.0
-				z_index = 1000
-				move_to_front()
-				drag_offset = global_position - get_global_mouse_position()
-				drag_started.emit()
+				_begin_drag(get_global_mouse_position())
 			else:
+				if is_instance_valid(_pending_pile):
+					var pile := _pending_pile
+					_pending_pile = null
+					pile_clicked.emit(pile)
+					return
 				if dragging:
 					dragging = false
 					queue_redraw()
@@ -127,9 +135,34 @@ func _gui_input(event):
 			if dragging:
 				drag_scrolled.emit(event.button_index)
 
-	if event is InputEventMouseMotion and dragging:
-		global_position = get_global_mouse_position() + drag_offset
-		drag_moved.emit()
+	if event is InputEventMouseMotion:
+		if is_instance_valid(_pending_pile) and _press_point.distance_to(get_global_mouse_position()) > 5.0:
+			_pending_pile = null
+			_begin_drag(_press_point)
+		if dragging:
+			global_position = get_global_mouse_position() + drag_offset
+			drag_moved.emit()
+
+func _begin_drag(point: Vector2):
+	force_exit_hover()
+	if hover_tween: hover_tween.kill()
+	scale = base_scale
+	dragging = true
+	queue_redraw()
+	_click_start_pos = global_position
+	pivot_offset = size / 2.0
+	z_index = 1000
+	drag_offset = global_position - point
+	drag_started.emit()
+	move_to_front()
+
+func _get_tooltip(_at_position: Vector2) -> String:
+	if pile_anchor_at_press.is_valid():
+		var target = pile_anchor_at_press.call()
+		if is_instance_valid(target):
+			var count := preload("res://scripts/CardPiles.gd").members(target).size()
+			return "กองการ์ด %d ใบ · คลิกเพื่อจั่ว · คลิกขวาเพื่อจัดการกอง" % count
+	return tooltip_text
 
 func _draw():
 	if not dragging: return

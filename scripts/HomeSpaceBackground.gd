@@ -14,21 +14,10 @@ func _ready():
 	shader.code = """shader_type canvas_item;
 uniform float elapsed = 0.0;
 uniform vec2 view = vec2(0.0);
+#include "res://assets/shaders/space_stars.gdshaderinc"
 
 float hash(vec2 p) {
  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-// Infinite procedural layers have no texture edges to expose while looking
-// around. Each layer has a different depth, density and apparent star size.
-float star_layer(vec2 uv, vec2 grid, vec2 offset, float density, float size, float time) {
- vec2 position = (uv + offset) * grid;
- vec2 cell = floor(position);
- float seed = hash(cell);
- vec2 center = vec2(0.28) + fract(vec2(seed * 23.17, seed * 51.93)) * 0.44;
- float star = 1.0 - smoothstep(0.015, size, length(fract(position) - center));
- float twinkle = 0.86 + 0.14 * sin(time * (0.35 + seed * 0.22) + seed * 48.0);
- return star * step(density, seed) * (0.18 + seed * 0.34) * twinkle;
 }
 
 void fragment() {
@@ -91,9 +80,9 @@ void fragment() {
 
  // Looking around reveals depth: distant stars barely move, nearby stars
  // travel farther, and all stay behind the curved silhouette of the planet.
- float far_stars = star_layer(uv, vec2(160.0, 95.0), view * vec2(0.004, 0.006), 0.992, 0.12, t);
- float middle_stars = star_layer(uv, vec2(100.0, 60.0), view * vec2(0.010, 0.015) + vec2(2.3, 4.7), 0.992, 0.10, t);
- float near_stars = star_layer(uv, vec2(64.0, 38.0), view * vec2(0.020, 0.030) + vec2(8.1, 1.9), 0.994, 0.10, t);
+ float far_stars = sky_stars((uv + view * vec2(0.004, 0.006)) * vec2(160.0, 95.0), 0.990, 0.17, t);
+ float middle_stars = sky_stars((uv + view * vec2(0.010, 0.015) + vec2(2.3, 4.7)) * vec2(100.0, 60.0), 0.991, 0.14, t);
+ float near_stars = sky_stars((uv + view * vec2(0.020, 0.030) + vec2(8.1, 1.9)) * vec2(64.0, 38.0), 0.994, 0.12, t);
  vec3 starlight = vec3(0.52, 0.68, 0.94) * far_stars * 0.62;
  starlight += vec3(0.70, 0.83, 1.0) * middle_stars * 0.82;
  starlight += vec3(0.82, 0.92, 1.0) * near_stars;

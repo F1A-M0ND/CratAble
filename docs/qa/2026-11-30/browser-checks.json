@@ -1,0 +1,338 @@
+[
+  {
+    "name": "Chrome account A login through form",
+    "passed": true
+  },
+  {
+    "name": "Chrome reload restores account A",
+    "passed": true
+  },
+  {
+    "name": "Edge account B login through form",
+    "passed": true
+  },
+  {
+    "name": "Chrome imports actual PNG via browser picker",
+    "passed": true
+  },
+  {
+    "name": "Chrome reload retains local and cloud card",
+    "passed": true
+  },
+  {
+    "name": "local card reopens with image after reload",
+    "passed": true
+  },
+  {
+    "name": "local save dialog closes without modal error",
+    "passed": true
+  },
+  {
+    "name": "deck builder selects five A and five B",
+    "passed": true
+  },
+  {
+    "name": "browser deck saves to local library",
+    "passed": true
+  },
+  {
+    "name": "browser deck cloud save with private embedded images",
+    "passed": true
+  },
+  {
+    "name": "editor adds two card zones two deck zones dice counter",
+    "passed": true
+  },
+  {
+    "name": "field saved locally through file dialog",
+    "passed": true
+  },
+  {
+    "name": "field cloud save retains resized geometry",
+    "passed": true
+  },
+  {
+    "name": "Chrome creates actual Supabase room through UI",
+    "passed": true
+  },
+  {
+    "name": "Edge joins as Guest through UI",
+    "passed": true
+  },
+  {
+    "name": "actual room rejects third participant",
+    "passed": true
+  },
+  {
+    "name": "account B owns separate ten-card deck and private images",
+    "passed": true
+  },
+  {
+    "name": "Guest selects own private deck and Host receives it",
+    "passed": true
+  },
+  {
+    "name": "Host draws private deck chosen by Guest",
+    "passed": true
+  },
+  {
+    "name": "Guest draws through mouse click",
+    "passed": true
+  },
+  {
+    "name": "Guest shuffle preserves count and shared order",
+    "passed": true
+  },
+  {
+    "name": "Guest flips deck on both browsers",
+    "passed": true
+  },
+  {
+    "name": "face up top image visible to both accounts",
+    "passed": true
+  },
+  {
+    "name": "draw until empty then repeat creates exactly ten cards",
+    "passed": true
+  },
+  {
+    "name": "dice roll 1 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 2 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 3 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 4 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 5 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 6 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 7 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 8 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 9 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "dice roll 10 integer 1-6 and same both",
+    "passed": true
+  },
+  {
+    "name": "counter increments from both browsers",
+    "passed": true
+  },
+  {
+    "name": "counter decrements from both browsers",
+    "passed": true
+  },
+  {
+    "name": "Host drops hand card onto card zone",
+    "passed": true
+  },
+  {
+    "name": "Guest drops hand card onto card zone",
+    "passed": true
+  },
+  {
+    "name": "Guest retrieves top card from stack on a fixed card zone",
+    "passed": true
+  },
+  {
+    "name": "single card can be dragged out of card zone",
+    "passed": true
+  },
+  {
+    "name": "Host rotates table card and Guest sees angle",
+    "passed": true
+  },
+  {
+    "name": "Guest moves shared card to same logical position",
+    "passed": true
+  },
+  {
+    "name": "Guest flips shared card on both browsers",
+    "passed": true
+  },
+  {
+    "name": "ten second Guest network interruption converges within ten seconds",
+    "passed": true
+  },
+  {
+    "name": "second ten second interruption recovers within ten seconds",
+    "passed": true
+  },
+  {
+    "name": "both leave closes actual room within sixty seconds",
+    "passed": true
+  },
+  {
+    "name": "Edge creates room as Host",
+    "passed": true
+  },
+  {
+    "name": "Chrome joins reversed role as Guest",
+    "passed": true
+  },
+  {
+    "name": "Chrome Guest selects deck and both see top image",
+    "passed": true
+  },
+  {
+    "name": "simultaneous draw from ten-card deck deals distinct objects",
+    "passed": true
+  },
+  {
+    "name": "rapid double click Guest draws two cards",
+    "passed": true
+  },
+  {
+    "name": "Chrome Guest opens visual deck viewer",
+    "passed": true
+  },
+  {
+    "name": "reversed Host shuffle shares order",
+    "passed": true
+  },
+  {
+    "name": "reversed roles flip deck both directions",
+    "passed": true
+  },
+  {
+    "name": "reversed roles exhaust ten cards without extras",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 1 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 2 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 3 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 4 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 5 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 6 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 7 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 8 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 9 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed dice 10 valid and synchronized",
+    "passed": true
+  },
+  {
+    "name": "reversed counters agree after both directions",
+    "passed": true
+  },
+  {
+    "name": "user-confirmed email permits real password login",
+    "passed": true
+  },
+  {
+    "name": "Chrome Guest drops card after role swap",
+    "passed": true
+  },
+  {
+    "name": "Edge Host drops card after role swap",
+    "passed": true
+  },
+  {
+    "name": "Chrome Guest recovers after ten second interruption",
+    "passed": true
+  },
+  {
+    "name": "second reversed Guest interruption recovers",
+    "passed": true
+  },
+  {
+    "name": "reversed role room closes within sixty seconds",
+    "passed": true
+  },
+  {
+    "name": "account A cannot read account B deck directly",
+    "passed": true
+  },
+  {
+    "name": "owner cannot transfer resource to bypass isolation",
+    "passed": true
+  },
+  {
+    "name": "signed-out direct card creation rejected",
+    "passed": true
+  },
+  {
+    "name": "recovery callback opens new password form and removes token from URL",
+    "passed": true
+  },
+  {
+    "name": "anonymous local play opens browser-saved field",
+    "passed": true
+  },
+  {
+    "name": "anonymous local play draws from browser-saved deck",
+    "passed": true
+  },
+  {
+    "name": "production web build loads without QA probe",
+    "passed": true
+  },
+  {
+    "name": "new browser session logs back into account A",
+    "passed": true
+  },
+  {
+    "name": "fresh browser lists only owned cloud card and examples",
+    "passed": true
+  },
+  {
+    "name": "fresh browser loads private cloud image",
+    "passed": true
+  },
+  {
+    "name": "fresh browser reopens ten-card cloud deck",
+    "passed": true
+  },
+  {
+    "name": "fresh browser restores cloud field with all six components",
+    "passed": true
+  }
+]

@@ -86,6 +86,22 @@ func run():
 	p.remote_pose(dice, Vector2(100, 100), 270, true)
 	await get_tree().create_timer(0.1).timeout
 	check("final network pose cancels interpolation", dice.position == Vector2(100, 100) and is_equal_approx(dice.rotation_degrees, 270))
+	var rapid_deck = DraggableControl.new()
+	rapid_deck.set_meta("component_category", "deck")
+	add_child(rapid_deck)
+	var clicks = [0]
+	rapid_deck.left_clicked.connect(func(): clicks[0] += 1)
+	for double in [false, true, false, true]:
+		var down = InputEventMouseButton.new()
+		down.button_index = MOUSE_BUTTON_LEFT
+		down.pressed = true
+		down.double_click = double
+		rapid_deck._gui_input(down)
+		var up = InputEventMouseButton.new()
+		up.button_index = MOUSE_BUTTON_LEFT
+		rapid_deck._gui_input(up)
+	check("rapid unlocked deck clicks are not swallowed as double clicks", clicks[0] == 4)
+	rapid_deck.free()
 	editor.queue_free()
 	await get_tree().process_frame
 	Global.main_menu_tab = "HELP"
@@ -111,6 +127,32 @@ func run():
 			await get_tree().create_timer(0.5).timeout
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(arg.trim_prefix("output="))
+	menu.login_btn.pressed.emit()
+	var login = menu.current_page
+	var email: LineEdit = login.get_node("%Email")
+	var password: LineEdit = login.get_node("%Password")
+	var visibility_button: Button = login.get_node("%Visibility")
+	check("login opens with a masked password", Global.main_menu_tab == "LOGIN" and password.secret)
+	login.get_node("%ConfirmLogin").pressed.emit()
+	check("missing email prompts the email field", login.get_node("%Feedback").visible and email.has_focus())
+	email.text = "player@example.test"
+	login.get_node("%ConfirmLogin").pressed.emit()
+	check("missing password prompts the password field", password.has_focus())
+	password.text = "demo"
+	visibility_button.button_pressed = true
+	check("password can be revealed", not password.secret)
+	login.get_node("%SwitchMode").pressed.emit()
+	password.text_submitted.emit(password.text)
+	check("signup rejects a short password without a network request", menu.current_page == login and not login.pending and login.get_node("%Feedback").visible)
+	login.get_node("%Guest").pressed.emit()
+	check("guest opens play mode selection", Global.main_menu_tab == "PLAY" and menu.current_page.scene_file_path == "res://scenes/RoomList.tscn")
+	menu.credit_btn.pressed.emit()
+	var credits := ""
+	for label in menu.current_page.find_children("*", "Label", true, false):
+		credits += label.text + "\n"
+	check("credits show both requested names", "MR.Tananan Mangmee\nMR.Thongchana Srithunglue" in credits)
+	menu.login_btn.pressed.emit()
+	check("reopened form is fresh", menu.current_page.get_node("%Email").text.is_empty() and not menu.current_page.get_node("%Feedback").visible)
 	menu.queue_free()
 	for audio in Global.get_children():
 		if audio is AudioStreamPlayer:

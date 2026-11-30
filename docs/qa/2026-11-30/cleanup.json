@@ -1,0 +1,28 @@
+{
+  "verified_at": "2026-11-30",
+  "qa_storage_objects_remaining": 0,
+  "qa_cards_remaining": 0,
+  "qa_decks_remaining": 0,
+  "qa_fields_remaining": 0,
+  "qa_accounts_remaining": 0,
+  "qa_sessions_remaining": 0,
+  "qa_rooms_remaining": 0,
+  "signup_qa_account_remaining": 0,
+  "signup_qa_card_remaining": 0,
+  "open_rooms": 0,
+  "real_email_test_account_preserved": true,
+  "storage_api": [
+    {
+      "account": "A",
+      "images_deleted": 5,
+      "resources_deleted": true,
+      "signed_out": true
+    },
+    {
+      "account": "B",
+      "images_deleted": 2,
+      "resources_deleted": true,
+      "signed_out": true
+    }
+  ]
+}

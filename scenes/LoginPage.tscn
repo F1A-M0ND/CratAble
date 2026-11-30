@@ -1,0 +1,139 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/LoginPage.gd" id="1_login"]
+[ext_resource type="Script" path="res://scripts/SandWordmark.gd" id="2_wordmark"]
+
+[node name="LoginPage" type="ScrollContainer"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+script = ExtResource("1_login")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Layout" type="HBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 72
+
+[node name="Artwork" type="Control" parent="Center/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(700, 450)
+layout_mode = 2
+mouse_filter = 2
+accessibility_name = "CRATABLE"
+script = ExtResource("2_wordmark")
+
+[node name="Form" type="PanelContainer" parent="Center/Layout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(548, 0)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Fields" type="VBoxContainer" parent="Center/Layout/Form"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 64
+text = "LOG IN"
+
+[node name="Hint" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.73, 0.83, 1)
+theme_override_font_sizes/font_size = 20
+text = "บันทึกการ์ด เด็ค และสนามไว้ในบัญชีของคุณ"
+autowrap_mode = 3
+
+[node name="Divider" type="HSeparator" parent="Center/Layout/Form/Fields"]
+layout_mode = 2
+modulate = Color(0.5, 0.75, 1, 0.38)
+
+[node name="EmailLabel" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ชื่อผู้ใช้หรืออีเมล"
+
+[node name="Email" type="LineEdit" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+placeholder_text = "ชื่อผู้ใช้หรืออีเมลที่ใช้สมัคร"
+accessibility_name = "ชื่อผู้ใช้หรืออีเมล"
+
+[node name="UsernameHelp" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.66, 0.73, 0.83, 1)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3
+
+[node name="PasswordLabel" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "รหัสผ่าน"
+
+[node name="PasswordRow" type="HBoxContainer" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Password" type="LineEdit" parent="Center/Layout/Form/Fields/PasswordRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "รหัสผ่าน"
+accessibility_name = "รหัสผ่าน"
+secret = true
+virtual_keyboard_type = 6
+
+[node name="Visibility" type="Button" parent="Center/Layout/Form/Fields/PasswordRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 0)
+layout_mode = 2
+text = "แสดง"
+tooltip_text = "แสดงรหัสผ่าน"
+toggle_mode = true
+
+[node name="Feedback" type="Label" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+
+[node name="ConfirmLogin" type="Button" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+text = "เข้าสู่ระบบ"
+
+[node name="Guest" type="Button" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "เล่นต่อโดยไม่เข้าสู่ระบบ  →"
+
+
+[node name="SwitchMode" type="Button" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ยังไม่มีบัญชี · สมัครบัญชี"
+
+[node name="ResetPassword" type="Button" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ลืมรหัสผ่าน"
+flat = true
+
+[node name="RegistrationMethod" type="Button" parent="Center/Layout/Form/Fields"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "ใช้อีเมลสมัครแทน"
+flat = true

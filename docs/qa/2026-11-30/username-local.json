@@ -1,0 +1,114 @@
+[
+	{
+		"passed": true,
+		"test": "ASCII username accepted"
+	},
+	{
+		"passed": true,
+		"test": "Thai username accepted"
+	},
+	{
+		"passed": true,
+		"test": "short username rejected"
+	},
+	{
+		"passed": true,
+		"test": "long username rejected"
+	},
+	{
+		"passed": true,
+		"test": "spaces rejected"
+	},
+	{
+		"passed": true,
+		"test": "email rejected as username"
+	},
+	{
+		"passed": true,
+		"test": "punctuation rejected"
+	},
+	{
+		"passed": true,
+		"test": "case and outer whitespace normalized"
+	},
+	{
+		"passed": true,
+		"test": "distinct names have distinct identifiers"
+	},
+	{
+		"passed": true,
+		"test": "identifier uses non-deliverable domain"
+	},
+	{
+		"passed": true,
+		"test": "ordinary email remains valid"
+	},
+	{
+		"passed": true,
+		"test": "internal address cannot be used as ordinary email"
+	},
+	{
+		"passed": true,
+		"test": "bad username sends no request"
+	},
+	{
+		"passed": true,
+		"test": "short password sends no request"
+	},
+	{
+		"passed": true,
+		"test": "username reset does not send email"
+	},
+	{
+		"passed": true,
+		"test": "internal identifier reset also blocked"
+	},
+	{
+		"passed": true,
+		"test": "username login maps to stable identifier"
+	},
+	{
+		"passed": true,
+		"test": "legacy email login preserves address"
+	},
+	{
+		"passed": true,
+		"test": "duplicate username has clear error"
+	},
+	{
+		"passed": true,
+		"test": "username signup stores display metadata"
+	},
+	{
+		"passed": true,
+		"test": "username signup accepts authenticated session"
+	},
+	{
+		"passed": true,
+		"test": "account label shows username"
+	},
+	{
+		"passed": true,
+		"test": "unmatched metadata cannot impersonate another name"
+	},
+	{
+		"passed": true,
+		"test": "legacy account label keeps email"
+	},
+	{
+		"passed": true,
+		"test": "registration defaults to username"
+	},
+	{
+		"passed": true,
+		"test": "registration explains no email recovery"
+	},
+	{
+		"passed": true,
+		"test": "email signup remains available"
+	},
+	{
+		"passed": true,
+		"test": "login accepts either identifier"
+	}
+]

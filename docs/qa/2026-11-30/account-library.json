@@ -1,0 +1,134 @@
+[
+	{
+		"passed": true,
+		"test": "wrong password rejected"
+	},
+	{
+		"passed": true,
+		"test": "account A password login"
+	},
+	{
+		"passed": true,
+		"test": "private image upload"
+	},
+	{
+		"passed": true,
+		"test": "owner assigned to new card"
+	},
+	{
+		"passed": true,
+		"test": "deck embeds referenced card metadata"
+	},
+	{
+		"passed": true,
+		"test": "owned deck saved"
+	},
+	{
+		"passed": true,
+		"test": "owned field saved"
+	},
+	{
+		"passed": true,
+		"test": "owner reads private image"
+	},
+	{
+		"passed": true,
+		"test": "room sharing creates expiring image URL"
+	},
+	{
+		"passed": true,
+		"test": "session refresh retains identity"
+	},
+	{
+		"passed": true,
+		"test": "logout clears private caches"
+	},
+	{
+		"passed": true,
+		"test": "signed-out direct image rejected"
+	},
+	{
+		"passed": true,
+		"test": "signed-out cards read denied"
+	},
+	{
+		"passed": true,
+		"test": "signed-out decks read denied"
+	},
+	{
+		"passed": true,
+		"test": "signed-out fields read denied"
+	},
+	{
+		"passed": true,
+		"test": "account B password login"
+	},
+	{
+		"passed": true,
+		"test": "other account cards read denied"
+	},
+	{
+		"passed": true,
+		"test": "other account cards edit denied"
+	},
+	{
+		"passed": true,
+		"test": "other account decks read denied"
+	},
+	{
+		"passed": true,
+		"test": "other account decks edit denied"
+	},
+	{
+		"passed": true,
+		"test": "other account fields read denied"
+	},
+	{
+		"passed": true,
+		"test": "other account fields edit denied"
+	},
+	{
+		"passed": true,
+		"test": "other account direct image rejected"
+	},
+	{
+		"passed": true,
+		"test": "explicitly shared room image readable"
+	},
+	{
+		"passed": true,
+		"test": "same account re-login"
+	},
+	{
+		"passed": true,
+		"test": "card restored without unauthorized changes"
+	},
+	{
+		"passed": true,
+		"test": "authenticated password update"
+	},
+	{
+		"passed": true,
+		"test": "new password authenticates"
+	},
+	{
+		"passed": true,
+		"test": "restore temporary QA password"
+	},
+	{
+		"passed": true,
+		"test": "cleanup fields"
+	},
+	{
+		"passed": true,
+		"test": "cleanup decks"
+	},
+	{
+		"passed": true,
+		"test": "cleanup cards"
+	},
+	{
+		"passed": true,
+		"test": "cleanup private images"
+	}
+]

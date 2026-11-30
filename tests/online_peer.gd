@@ -33,7 +33,9 @@ func _process(delta):
 	if not FileAccess.file_exists(path):
 		path = result_dir.path_join(qa_id + "_command.json") # Manual commands and shutdown.
 	if not FileAccess.file_exists(path): return
-	var c = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var command := JSON.new()
+	if command.parse(FileAccess.get_file_as_string(path)) != OK: return
+	var c = command.data
 	if not c is Dictionary or int(c.get("seq", -1)) <= last_seq: return
 	last_seq = int(c.seq)
 	busy = true
@@ -71,6 +73,60 @@ func execute(c: Dictionary):
 	var s = get_tree().current_scene
 	match c.op:
 		"snapshot": pass
+		"stack_insert_depth":
+			var card = s.hand_zone.get_child(-1) if c.get("hand", false) else get_component(c.card)
+			var target = get_component(c.target)
+			extra["card_id"] = preload("res://scripts/CardPiles.gd").id(card)
+			extra["card_name"] = card.get_meta("card_data", {}).get("name", "")
+			s.stack_drop.commit(s, card, target, int(c.depth), s.stack_drop.order_of(target, card))
+		"physical_pile":
+			var zone = s._spawn_zone("Card Zone", false)
+			zone.name = "PhysicalSlot"
+			zone.set_meta("component_id", "PhysicalSlot")
+			zone.set_meta("zone_settings", {"purpose":0,"face":0,"has_max_cards":false})
+			zone.position = Vector2(1270, 720)
+			for i in 3:
+				var card = s.spawn_card_object({"name":"Physical " + str(i), "atk":i + 10})
+				card.name = "Physical" + str(i)
+				card.set_meta("component_id", str(card.name))
+				s._handle_card_dropped_on_zone(card, zone)
+		"pile_menu":
+			var zone = get_component("PhysicalSlot")
+			s._on_zone_right_clicked(zone)
+			s.tabletop_popup_menu.hide()
+			s._on_tabletop_popup_menu_id_pressed(int(c.action))
+		"pile_take":
+			var zone = get_component("PhysicalSlot")
+			var delay = float(c.at) - Time.get_unix_time_from_system()
+			get_tree().create_timer(maxf(0,delay)).timeout.connect(func():
+				preload("res://scripts/CardPiles.gd").draw(s, zone)
+			)
+		"pile_single_swipe":
+			var card = preload("res://scripts/CardPiles.gd").members(get_component("PhysicalSlot"))[0]
+			var pose = card.get_global_transform()
+			s.swipe_active = true
+			s.swipe_card_entries.clear()
+			s.swipe_last_pos = pose * Vector2(-10, card.size.y / 2)
+			var motion := InputEventMouseMotion.new()
+			motion.global_position = pose * Vector2(card.size.x + 10, card.size.y / 2)
+			s._input(motion)
+			s.swipe_active = false
+		"loose_pile":
+			for i in 2:
+				var card = s.spawn_card_object({"name":"Loose " + str(i)})
+				card.name = "Loose" + str(i)
+				card.set_meta("component_id", str(card.name))
+				card.reparent(get_component("QANestedField"), false)
+				card.position = Vector2(360 + 20 * i, 110)
+				s._broadcast_component_state(card)
+		"loose_viewer_command":
+			var card = get_component("Loose0")
+			s._on_card_right_clicked(card)
+			s.tabletop_popup_menu.hide()
+			s._on_tabletop_popup_menu_id_pressed(30)
+			extra["viewer_count"] = s.pile_view_members.size()
+			preload("res://scripts/CardPiles.gd").viewer_action(s, card, c.action)
+			s.zone_viewer_dialog.hide()
 		"nested_fixture":
 			var board = s._spawn_sub_field(false)
 			board.name = "QANestedField"
@@ -319,6 +375,7 @@ func walk(n: Node, out: Array):
 			var cd = n.get_meta("card_data")
 			item["card_ref"] = cd.get("file_path", "")
 			item["card_name"] = cd.get("name", "")
+			item["text_face"] = n.get_node("CardNameFace").title if n.has_node("CardNameFace") else ""
 			item["card_atk"] = cd.get("atk", -1)
 		if n.has_method("set_value"): item["value"] = n.value
 		if n.has_node("DiceLabel"): item["dice"] = n.get_node("DiceLabel").text

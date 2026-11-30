@@ -3,6 +3,11 @@ extends Node
 var checks = 0
 var failures = 0
 
+class RecordingPeer extends Node:
+	var is_connected := true
+	var sent := []
+	func send_broadcast(event, _data): sent.append(event)
+
 func check(label: String, passed: bool):
 	checks += 1
 	if not passed:
@@ -95,6 +100,12 @@ func check_guest_picker_during_sync(table):
 	check("guest opens the current deck after the menu target is replaced",
 		table.deck_viewer_dialog.visible and table.deck_viewer_target == table._find_component("OtherDeck")
 		and table.deck_viewer_cards.size() == 2)
+	var changed = state.duplicate(true)
+	changed.components_layout[1]["draw_pile"] = ["res://cards/Blade_Fairy.json"]
+	table._on_remote_sync_field_state(changed)
+	await get_tree().process_frame
+	check("guest viewer follows the live deck and card count on resync",
+		table.deck_viewer_target == table._find_component("OtherDeck") and table.deck_viewer_cards.size() == 1)
 	for button in table.deck_viewer_dialog.find_children("*", "Button", true, false):
 		if button.text == "Cancel":
 			button.pressed.emit()
@@ -107,4 +118,26 @@ func check_guest_picker_during_sync(table):
 	check("cancel returns to the table and allows another deck selection",
 		not table.deck_viewer_dialog.visible and table.asset_selector.visible)
 	table.asset_selector.hide()
+	var occupied = table._find_component("Component_9")
+	var placed = table._find_component("OtherDeck")
+	table._place_deck_in_zone(placed, occupied)
+	table._on_component_right_clicked(occupied)
+	check("occupied deck slot forwards the context menu to its deck",
+		table.context_tabletop_node == placed and table.tabletop_popup_menu.get_item_index(23) >= 0)
+	table.tabletop_popup_menu.hide()
+	var peer := RecordingPeer.new()
+	table.add_child(peer)
+	table.realtime_client = peer
+	table._on_realtime_connection_closed()
+	table._load_field_from_dict(state)
+	table.current_target_zone = table._find_component("Component_9")
+	table._show_asset_selector("deck")
+	table._create_online_selector_button({"name":"Pending", "cards_data":{"groups":[{"cards":{"res://cards/Blade_Fairy.json":1}}]}}, "deck")
+	table.asset_grid.get_child(-1).pressed.emit()
+	check("pending selection keeps picker open until host state arrives", table.asset_selector.visible and not peer.sent.has("deck_spawned"))
+	table._on_remote_sync_field_state(state)
+	table._on_remote_sync_field_state(table._capture_current_field_state())
+	check("pending selection is sent exactly once", not table.asset_selector.visible and peer.sent.count("deck_spawned") == 1)
+	table.realtime_client = null
+	peer.queue_free()
 	Global.online_player_role = "Host"

@@ -1,0 +1,35 @@
+[
+  {
+    "viewer": "account_A",
+    "visible_cards": 11,
+    "visible_decks": [
+      "GBdeck"
+    ],
+    "visible_fields": [
+      "Private Test Field",
+      "public test feid"
+    ]
+  },
+  {
+    "viewer": "account_B",
+    "visible_cards": 11,
+    "visible_decks": [
+      "GBdeck"
+    ],
+    "visible_fields": [
+      "Private Test Field",
+      "public test feid"
+    ]
+  },
+  {
+    "viewer": "future_account_policy",
+    "visible_cards": 11,
+    "visible_decks": [
+      "GBdeck"
+    ],
+    "visible_fields": [
+      "Private Test Field",
+      "public test feid"
+    ]
+  }
+]

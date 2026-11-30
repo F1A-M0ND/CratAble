@@ -190,12 +190,16 @@ void fragment() {
 	board.add_child(surface)
 	board.move_child(surface, 0)
 
-# Static, inexpensive atmosphere: a distant planet rim and a sparse starfield.
-# No TIME, extra screen reads, loops, or input interception on low-end laptops.
+static func space_motion_enabled() -> bool:
+	return not OS.has_feature("web") or not bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
+
+# One background pass for the shared sky and distant planet rim.
 static func space_material() -> ShaderMaterial:
 	var shader = Shader.new()
 	shader.code = """shader_type canvas_item;
-float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+uniform bool show_horizon = true;
+uniform bool animate_stars = true;
+#include "res://assets/shaders/space_stars.gdshaderinc"
 void fragment() {
  vec2 uv = UV;
  vec2 p = (uv-vec2(0.82,0.34))*vec2(1.65,1.0);
@@ -203,18 +207,20 @@ void fragment() {
  float indigo_glow = exp(-length((uv-vec2(0.12,0.90))*vec2(1.8,1.0))*4.0);
  vec3 color = vec3(0.021,0.032,0.057);
  color += vec3(0.018,0.043,0.095)*halo + vec3(0.028,0.020,0.090)*indigo_glow;
- float planet = length((uv-vec2(0.92,1.58))*vec2(1.55,1.0));
- float rim = exp(-abs(planet-0.94)*130.0);
- float atmosphere = exp(-abs(planet-0.94)*17.0);
- color += vec3(0.12,0.26,0.40)*rim*0.42;
- color += vec3(0.018,0.055,0.13)*atmosphere;
- vec2 cell = floor(uv*vec2(160.0,95.0));
- vec2 local = fract(uv*vec2(160.0,95.0));
- float seed = hash(cell);
- float star = (1.0-smoothstep(0.02,0.12,length(local-vec2(0.5))))*step(0.988,seed);
- color += vec3(0.70,0.83,1.0)*star*(0.18+seed*0.34);
+ float sky_visible = 1.0;
+ if (show_horizon) {
+  float planet = length((uv-vec2(0.92,1.58))*vec2(1.55,1.0));
+  float rim = exp(-abs(planet-0.94)*130.0);
+  float atmosphere = exp(-abs(planet-0.94)*17.0);
+  color += vec3(0.12,0.26,0.40)*rim*0.42;
+  color += vec3(0.018,0.055,0.13)*atmosphere;
+  sky_visible = smoothstep(0.94, 0.944, planet);
+ }
+ float stars = sky_stars(uv * vec2(160.0, 95.0), 0.985, 0.20, animate_stars ? TIME : 0.0);
+ color += vec3(0.70,0.83,1.0) * stars * sky_visible;
  COLOR = vec4(color,1.0);
 }"""
 	var material = ShaderMaterial.new()
 	material.shader = shader
+	material.set_shader_parameter("animate_stars", space_motion_enabled())
 	return material

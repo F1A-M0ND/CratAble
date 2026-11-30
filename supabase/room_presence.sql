@@ -1,5 +1,5 @@
 -- Deployment script: requires explicit production approval and no active legacy rooms.
--- New clients send a token-authenticated heartbeat every 30 seconds.
+-- New clients send a token-authenticated heartbeat every 12 seconds.
 begin;
 lock table public.rooms in share row exclusive mode;
 do $$ begin
@@ -19,14 +19,14 @@ create or replace function cratable_private.expire_rooms(p_room_id uuid default 
 returns void language plpgsql security invoker set search_path = '' as $$
 begin
   update public.rooms set
-    host_left_token_hash = case when host_token_hash is not null and (host_last_seen is null or host_last_seen <= clock_timestamp()-interval '120 seconds') then host_token_hash else host_left_token_hash end,
-    guest_left_token_hash = case when guest_token_hash is not null and (guest_last_seen is null or guest_last_seen <= clock_timestamp()-interval '120 seconds') then guest_token_hash else guest_left_token_hash end,
-    host_token_hash = case when host_last_seen > clock_timestamp()-interval '120 seconds' then host_token_hash else null end,
-    guest_token_hash = case when guest_last_seen > clock_timestamp()-interval '120 seconds' then guest_token_hash else null end,
-    guest_player = case when guest_last_seen > clock_timestamp()-interval '120 seconds' then guest_player else null end
+    host_left_token_hash = case when host_token_hash is not null and (host_last_seen is null or host_last_seen <= clock_timestamp()-interval '45 seconds') then host_token_hash else host_left_token_hash end,
+    guest_left_token_hash = case when guest_token_hash is not null and (guest_last_seen is null or guest_last_seen <= clock_timestamp()-interval '45 seconds') then guest_token_hash else guest_left_token_hash end,
+    host_token_hash = case when host_last_seen > clock_timestamp()-interval '45 seconds' then host_token_hash else null end,
+    guest_token_hash = case when guest_last_seen > clock_timestamp()-interval '45 seconds' then guest_token_hash else null end,
+    guest_player = case when guest_last_seen > clock_timestamp()-interval '45 seconds' then guest_player else null end
   where status in ('waiting','playing') and (p_room_id is null or id=p_room_id)
-    and ((host_token_hash is not null and (host_last_seen is null or host_last_seen <= clock_timestamp()-interval '120 seconds'))
-      or (guest_token_hash is not null and (guest_last_seen is null or guest_last_seen <= clock_timestamp()-interval '120 seconds')));
+    and ((host_token_hash is not null and (host_last_seen is null or host_last_seen <= clock_timestamp()-interval '45 seconds'))
+      or (guest_token_hash is not null and (guest_last_seen is null or guest_last_seen <= clock_timestamp()-interval '45 seconds')));
   update public.rooms set status = case
       when host_token_hash is null and guest_token_hash is null then 'closed'
       when guest_token_hash is null then 'waiting' else 'playing' end
@@ -70,7 +70,7 @@ begin
   -- Lock before checking availability: two guests cannot claim the same room.
   select * into r from public.rooms where id = p_room_id for update;
   if not found or r.status <> 'waiting' or r.host_token_hash is null
-     or r.host_last_seen is null or r.host_last_seen <= clock_timestamp() - interval '120 seconds' then
+     or r.host_last_seen is null or r.host_last_seen <= clock_timestamp() - interval '45 seconds' then
     raise exception 'Room unavailable';
   end if;
   if r.password_hash is not null and
@@ -133,13 +133,13 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'description',description,
     'host_player',host_player,'status',status,'has_password',password_hash is not null)), '[]'::jsonb)
   from public.rooms where status='waiting' and host_token_hash is not null
-    and host_last_seen > now()-interval '120 seconds';
+    and host_last_seen > now()-interval '45 seconds';
 $$;
 revoke all on function public.cratable_room_heartbeat(uuid,text) from public, anon, authenticated;
 grant execute on function public.cratable_room_heartbeat(uuid,text) to anon, authenticated;
 -- Existing RPC grants remain unchanged. No direct table access is granted.
 create extension if not exists pg_cron;
-select cron.schedule('cratable-close-empty-rooms','30 seconds',
+select cron.schedule('cratable-close-empty-rooms','10 seconds',
   'select cratable_private.expire_rooms();');
 notify pgrst, 'reload schema';
 commit;

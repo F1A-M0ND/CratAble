@@ -14,7 +14,12 @@ signal card_spawned(card_name: String, card_path: String, parent_name: String, p
 signal card_sent_to_hand(card_name: String)
 signal card_inserted_into_deck(card_name: String, deck_name: String, to_top: bool)
 signal deck_drawn(deck_name: String)
-signal draw_requested(deck_name: String, request_id: String)
+signal draw_requested(deck_name: String, request_id: String, source: String)
+signal pile_action(anchor: String, action: String, selected: String)
+signal pile_order(cards: Array, faces: Dictionary)
+signal stack_insert_requested(request: Dictionary)
+signal stack_insert_finished(result: Dictionary)
+signal stack_deck_updated(update: Dictionary)
 signal draw_delivered(request_id: String, card_data: Dictionary)
 signal draw_acknowledged(request_id: String)
 signal zone_shuffled(zone_name: String, card_array: Array)
@@ -260,7 +265,17 @@ func _handle_message(text: String):
 				var d_name = inner_payload.get("deck_name", "")
 				deck_drawn.emit(d_name)
 			"draw_request":
-				draw_requested.emit(inner_payload.get("deck_name", ""), inner_payload.get("request_id", ""))
+				draw_requested.emit(inner_payload.get("deck_name", ""), inner_payload.get("request_id", ""), inner_payload.get("source", "deck"))
+			"pile_action":
+				pile_action.emit(inner_payload.get("anchor", ""), inner_payload.get("action", ""), inner_payload.get("selected", ""))
+			"pile_order":
+				pile_order.emit(inner_payload.get("cards", []), inner_payload.get("faces", {}))
+			"stack_insert":
+				stack_insert_requested.emit(inner_payload)
+			"stack_insert_finished":
+				stack_insert_finished.emit(inner_payload)
+			"stack_deck_updated":
+				stack_deck_updated.emit(inner_payload)
 			"draw_delivery":
 				draw_delivered.emit(inner_payload.get("request_id", ""), inner_payload.get("card_data", {}))
 			"draw_ack":

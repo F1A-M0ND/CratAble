@@ -165,9 +165,7 @@ func _create_library_thumbnail(card_row: Dictionary):
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	
-	var img_url = card_row.get("image_url", "")
-	if img_url == "" and stats_data.has("image_path"):
-		img_url = stats_data["image_path"]
+	var img_url = preload("res://scripts/CardNameFace.gd").image_path(card_row)
 		
 	if img_url != "":
 		if img_url.begins_with("http"):
@@ -187,6 +185,7 @@ func _create_library_thumbnail(card_row: Dictionary):
 				card_cache[card_uuid]["image_tex"] = texture
 				card_cache[card_uuid]["has_image"] = true
 		
+	if img_url == "": preload("res://scripts/CardNameFace.gd").show_on(tex, card_row)
 	var lbl = Label.new()
 	lbl.text = card_name_str
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -441,6 +440,8 @@ func _create_deck_card_ui(path: String, count: int, group_idx: int) -> Control:
 	tex.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if c_cache["has_image"]:
 		tex.texture = c_cache["image_tex"]
+	else:
+		preload("res://scripts/CardNameFace.gd").show_on(tex, c_cache.get("card_row", {"name": c_cache["name"]}))
 		
 	var lbl = Label.new()
 	lbl.text = "x" + str(int(count))
@@ -550,6 +551,9 @@ func _on_online_deck_custom_action(action: String):
 		if selected.size() > 0:
 			var idx = selected[0]
 			var deck = online_decks_cache[idx]
+			if not AccountSession.signed_in() or deck.get("owner_id", "") != AccountSession.user_id():
+				BrowserFiles.show_error(self, "ลบได้เฉพาะเด็คในบัญชีของคุณ")
+				return
 			var db_id = deck.get("id", "")
 			if db_id != "":
 				var confirm_del = ConfirmationDialog.new()
@@ -577,12 +581,14 @@ func _on_save_pressed():
 	var on_local = func():
 		file_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 		file_dialog.current_file = deck_name_str + ".json"
+		preload("res://scripts/LocalLibrary.gd").configure_dialog(file_dialog, "decks")
 		file_dialog.popup_centered()
 	var on_online = func():
 		_do_save_deck_online()
 	_show_save_destination_dialog(on_local, on_online)
 
 func _do_save_deck_online():
+	if not preload("res://scripts/LocalLibrary.gd").require_account(self): return
 	var deck_name_str = deck_data.get("deck_name", "New Deck").strip_edges()
 	if deck_name_str == "":
 		deck_name_str = "New Deck"
@@ -591,7 +597,7 @@ func _do_save_deck_online():
 	save_btn.text = "Saving..."
 	
 	var db_id = deck_data.get("db_id", "")
-	var cards_data_to_save = deck_data.duplicate()
+	var cards_data_to_save = preload("res://scripts/AssetBundle.gd").pack_deck(deck_data)
 	cards_data_to_save.erase("db_id")
 	
 	var on_save_complete = func(status, response):
@@ -613,6 +619,14 @@ func _do_save_deck_online():
 			error_dialog.dialog_text = "Failed to save deck to Supabase. (Status: " + str(status) + ")"
 			error_dialog.popup_centered()
 	
+	var prepared = await preload("res://scripts/AssetBundle.gd").prepare(cards_data_to_save)
+	if not prepared.ok:
+		save_btn.disabled = false
+		save_btn.text = "Save"
+		error_dialog.dialog_text = "บันทึกภาพในเด็คไม่สำเร็จ กรุณาตรวจการเชื่อมต่อแล้วลองอีกครั้ง"
+		error_dialog.popup_centered()
+		return
+	cards_data_to_save = prepared.value
 	if db_id != "":
 		SupabaseService.update_deck(db_id, deck_name_str, cards_data_to_save, on_save_complete)
 	else:
@@ -671,6 +685,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	local_btn.add_theme_stylebox_override("normal", btn_normal)
 	local_btn.add_theme_stylebox_override("hover", btn_hover)
 	local_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_local.call()
 	)
@@ -700,6 +715,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 	online_btn.add_theme_stylebox_override("normal", online_style_normal)
 	online_btn.add_theme_stylebox_override("hover", online_style_hover)
 	online_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_online.call()
 	)
@@ -727,6 +743,7 @@ func _show_save_destination_dialog(on_local: Callable, on_online: Callable):
 func _on_open_pressed():
 	var on_local = func():
 		file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+		preload("res://scripts/LocalLibrary.gd").configure_dialog(file_dialog, "decks")
 		file_dialog.popup_centered()
 	var on_online = func():
 		_do_load_deck_online()
@@ -803,6 +820,7 @@ func _show_open_destination_dialog(on_local: Callable, on_online: Callable):
 	local_btn.add_theme_stylebox_override("normal", btn_normal)
 	local_btn.add_theme_stylebox_override("hover", btn_hover)
 	local_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_local.call()
 	)
@@ -832,6 +850,7 @@ func _show_open_destination_dialog(on_local: Callable, on_online: Callable):
 	online_btn.add_theme_stylebox_override("normal", online_style_normal)
 	online_btn.add_theme_stylebox_override("hover", online_style_hover)
 	online_btn.pressed.connect(func():
+		dialog.hide()
 		dialog.queue_free()
 		on_online.call()
 	)
@@ -880,7 +899,8 @@ func _on_online_load_confirmed():
 				]
 			}
 		
-		deck_data["db_id"] = deck.get("id", "")
+		deck_data["db_id"] = deck.get("id", "") if deck.get("owner_id", "") == AccountSession.user_id() and AccountSession.signed_in() else ""
+		preload("res://scripts/AssetBundle.gd").hydrate(deck_data)
 		active_group_idx = 0
 		_refresh_deck_ui()
 
@@ -895,7 +915,7 @@ func _save_deck_to_file(path: String):
 	if deck_name_str == "":
 		deck_name_str = "New Deck"
 		
-	var cards_data_to_save = deck_data.duplicate()
+	var cards_data_to_save = preload("res://scripts/AssetBundle.gd").pack_deck(deck_data)
 	cards_data_to_save.erase("db_id")
 	
 	var save_data = {
@@ -944,6 +964,7 @@ func _load_deck_from_file(path: String):
 				error_dialog.popup_centered()
 				return
 		deck_data = candidate.duplicate(true)
+		preload("res://scripts/AssetBundle.gd").hydrate(deck_data)
 		deck_data["deck_name"] = parsed.get("deck_name", "Loaded Deck")
 		deck_data["db_id"] = "" # Clear online ID since it's local
 		

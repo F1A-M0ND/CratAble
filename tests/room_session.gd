@@ -29,7 +29,7 @@ func run():
 	check("no local request", api.calls.is_empty())
 	monitor.start(api, "fixture-room", "fixture-token")
 	check("immediate authenticated heartbeat", api.calls.size() == 1 and api.calls[0].body.p_token == "fixture-token")
-	check("recurring heartbeat", monitor.timer.wait_time == 30.0 and not monitor.timer.is_stopped())
+	check("recurring heartbeat", monitor.timer.wait_time == 12.0 and not monitor.timer.is_stopped())
 	monitor.send_heartbeat()
 	check("no overlapping requests", api.calls.size() == 1)
 	api.reply.call(0, null)

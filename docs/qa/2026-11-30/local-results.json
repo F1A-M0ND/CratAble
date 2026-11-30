@@ -1,0 +1,62 @@
+[
+  {
+    "suite": "regression",
+    "passed": 13,
+    "total": 13
+  },
+  {
+    "suite": "browser_images",
+    "passed": 14,
+    "total": 14
+  },
+  {
+    "suite": "card_zone",
+    "passed": 100,
+    "total": 100
+  },
+  {
+    "suite": "creator_integrity",
+    "passed": 28,
+    "total": 28
+  },
+  {
+    "suite": "deck_flip_help",
+    "passed": 16,
+    "total": 16
+  },
+  {
+    "suite": "deck_selection",
+    "passed": 22,
+    "total": 22
+  },
+  {
+    "suite": "deck_top",
+    "passed": 22,
+    "total": 22
+  },
+  {
+    "suite": "editor_selection",
+    "passed": 20,
+    "total": 20
+  },
+  {
+    "suite": "hand_orientation",
+    "passed": 40,
+    "total": 40
+  },
+  {
+    "suite": "inspector_image",
+    "passed": 8,
+    "total": 8
+  },
+  {
+    "suite": "interaction_polish",
+    "passed": 26,
+    "total": 26
+  },
+  {
+    "suite": "room_session",
+    "passed": 11,
+    "total": 11
+  }
+]

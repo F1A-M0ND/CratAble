@@ -1,0 +1,186 @@
+[
+	{
+		"passed": true,
+		"test": "missing and nullable image fields are treated as no image"
+	},
+	{
+		"passed": true,
+		"test": "legacy nested image path still resolves"
+	},
+	{
+		"passed": true,
+		"test": "new card has a name face without uploading"
+	},
+	{
+		"passed": true,
+		"test": "typing updates the preview"
+	},
+	{
+		"passed": true,
+		"test": "save without image opens destination instead of error"
+	},
+	{
+		"passed": true,
+		"test": "local save preserves name and dimensions without image"
+	},
+	{
+		"passed": true,
+		"test": "cloud save reaches database without attempting upload"
+	},
+	{
+		"passed": true,
+		"test": "reopening restores name-only preview"
+	},
+	{
+		"passed": true,
+		"test": "editor full screen shows text card"
+	},
+	{
+		"passed": true,
+		"test": "adding an image replaces the text face"
+	},
+	{
+		"passed": true,
+		"test": "text face never captures mouse or expands card"
+	},
+	{
+		"passed": true,
+		"test": "name fits (80.0, 120.0)"
+	},
+	{
+		"passed": true,
+		"test": "line widths fit (80.0, 120.0)"
+	},
+	{
+		"passed": true,
+		"test": "name fits (200.0, 80.0)"
+	},
+	{
+		"passed": true,
+		"test": "line widths fit (200.0, 80.0)"
+	},
+	{
+		"passed": true,
+		"test": "name fits (45.0, 220.0)"
+	},
+	{
+		"passed": true,
+		"test": "line widths fit (45.0, 220.0)"
+	},
+	{
+		"passed": true,
+		"test": "name fits (400.0, 600.0)"
+	},
+	{
+		"passed": true,
+		"test": "line widths fit (400.0, 600.0)"
+	},
+	{
+		"passed": true,
+		"test": "long name wraps"
+	},
+	{
+		"passed": true,
+		"test": "short name can use a larger font"
+	},
+	{
+		"passed": true,
+		"test": "empty name uses saved default title"
+	},
+	{
+		"passed": true,
+		"test": "nullable legacy stats still show name"
+	},
+	{
+		"passed": true,
+		"test": "inspector shows name-only face"
+	},
+	{
+		"passed": true,
+		"test": "inspector zoom retains name"
+	},
+	{
+		"passed": true,
+		"test": "next inspection clears previous name face"
+	},
+	{
+		"passed": true,
+		"test": "res://SCENE/Main.tscn spawns name-only card"
+	},
+	{
+		"passed": true,
+		"test": "card back covers name when flipped"
+	},
+	{
+		"passed": true,
+		"test": "turning face up restores readable face"
+	},
+	{
+		"passed": true,
+		"test": "deck shows actual top card name"
+	},
+	{
+		"passed": true,
+		"test": "face-down deck hides top name"
+	},
+	{
+		"passed": true,
+		"test": "text card drawn into hand"
+	},
+	{
+		"passed": true,
+		"test": "deck viewer contains text face"
+	},
+	{
+		"passed": true,
+		"test": "peeking contains text face"
+	},
+	{
+		"passed": true,
+		"test": "insertion gallery contains text face"
+	},
+	{
+		"passed": true,
+		"test": "empty deck clears previous name"
+	},
+	{
+		"passed": true,
+		"test": "res://scenes/FieldCreator.tscn spawns name-only card"
+	},
+	{
+		"passed": true,
+		"test": "card back covers name when flipped"
+	},
+	{
+		"passed": true,
+		"test": "turning face up restores readable face"
+	},
+	{
+		"passed": true,
+		"test": "deck shows actual top card name"
+	},
+	{
+		"passed": true,
+		"test": "face-down deck hides top name"
+	},
+	{
+		"passed": true,
+		"test": "text card drawn into hand"
+	},
+	{
+		"passed": true,
+		"test": "deck viewer contains text face"
+	},
+	{
+		"passed": true,
+		"test": "peeking contains text face"
+	},
+	{
+		"passed": true,
+		"test": "insertion gallery contains text face"
+	},
+	{
+		"passed": true,
+		"test": "empty deck clears previous name"
+	}
+]

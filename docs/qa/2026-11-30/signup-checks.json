@@ -1,0 +1,26 @@
+[
+  {
+    "name": "hosted Auth has email autoconfirm enabled",
+    "passed": true
+  },
+  {
+    "name": "browser signup enters account immediately without email",
+    "passed": true
+  },
+  {
+    "name": "newly registered account signs out",
+    "passed": true
+  },
+  {
+    "name": "newly registered account signs back in through Auth API",
+    "passed": true
+  },
+  {
+    "name": "new signup receives private resource ownership",
+    "passed": true
+  },
+  {
+    "name": "new signup test data removed and sessions signed out",
+    "passed": true
+  }
+]

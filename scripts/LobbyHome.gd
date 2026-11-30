@@ -14,8 +14,7 @@ var _window_focused = true
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if OS.has_feature("web"):
-		_motion_enabled = not bool(JavaScriptBridge.eval("window.matchMedia('(prefers-reduced-motion: reduce)').matches"))
+	_motion_enabled = Style.space_motion_enabled()
 	var atmosphere = preload("res://scripts/HomeSpaceBackground.gd").new()
 	atmosphere.name = "HomeAtmosphere"
 	add_child(atmosphere)
