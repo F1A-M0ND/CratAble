@@ -3060,10 +3060,10 @@ func _init_field_settings():
 func _apply_card_size(card_obj: Control, field: Control, target_zone: Control = null):
 	var w = float(field.get_meta("card_custom_width", 0))
 	var h = float(field.get_meta("card_custom_height", 0))
-	var card_data = card_obj.get_meta("card_data", {})
-	var stats = card_data.get("stats", card_data)
-	var base_w = maxf(1.0, float(stats.get("card_width", 150)))
-	var base_h = maxf(1.0, float(stats.get("card_height", 210)))
+	# Table geometry must not depend on legacy per-card artwork dimensions.
+	# Decks and placement zones use the same 150 x 210 footprint.
+	var base_w = 150.0
+	var base_h = 210.0
 	var final_w = base_w
 	var final_h = base_h
 	

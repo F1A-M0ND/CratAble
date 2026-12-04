@@ -50,7 +50,7 @@ func _ready():
 		var input = SpinBox.new()
 		input.min_value = 1
 		input.max_value = 2000
-		input.value = 80 if label_text == "กว้าง" else 120
+		input.value = 150 if label_text == "กว้าง" else 210
 		input.custom_minimum_size.x = 160
 		input.value_changed.connect(_mark_unsaved)
 		input.value_changed.connect(_refresh_name_face)
@@ -225,8 +225,8 @@ func _load_existing_card():
 		else:
 			_on_file_selected(image_src)
 		
-	card_width_input.value = float(stats_data.get("card_width", 80))
-	card_height_input.value = float(stats_data.get("card_height", 120))
+	card_width_input.value = float(stats_data.get("card_width", 150))
+	card_height_input.value = float(stats_data.get("card_height", 210))
 	if stats_data.has("custom_stats"):
 		for stat in stats_data["custom_stats"]:
 			_add_custom_stat(stat, stats_data["custom_stats"][stat])

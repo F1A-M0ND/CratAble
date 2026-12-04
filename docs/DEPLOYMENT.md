@@ -1,5 +1,21 @@
 # CratAble public web deployment
 
+## GitHub Pages (primary)
+
+Public URL: https://f1a-m0nd.github.io/CratAble/
+
+Served from the `gh-pages` branch of this repository (runtime export files only).
+Update with:
+
+    ./tools/deploy_github_pages.ps1            # build + publish
+    ./tools/deploy_github_pages.ps1 -SkipBuild # publish existing build/web
+
+GitHub Pages accepts the uncompressed `index.wasm`, so no gzip loader patch is
+needed. Add `https://f1a-m0nd.github.io/CratAble/` to Supabase Auth's redirect
+URLs for email password recovery on this domain.
+
+## Sites (previous deployment)
+
 Public URL: https://cratable.shininghibiscus3.chatgpt.site
 
 The browser downloads the Godot game from Sites. Accounts, personal libraries,
