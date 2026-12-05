@@ -2,16 +2,16 @@
 
 ## GitHub Pages (primary)
 
-Public URL: https://f1a-m0nd.github.io/CratAble/
+Public URL: https://wkmm2.github.io/cratable/
 
-Served from the `gh-pages` branch of this repository (runtime export files only).
-Update with:
+Served from the `main` branch of https://github.com/wkmm2/cratable (runtime
+export files only; source stays in F1A-M0ND/CratAble). Update with:
 
     ./tools/deploy_github_pages.ps1            # build + publish
     ./tools/deploy_github_pages.ps1 -SkipBuild # publish existing build/web
 
 GitHub Pages accepts the uncompressed `index.wasm`, so no gzip loader patch is
-needed. Add `https://f1a-m0nd.github.io/CratAble/` to Supabase Auth's redirect
+needed. Add `https://wkmm2.github.io/cratable/` to Supabase Auth's redirect
 URLs for email password recovery on this domain.
 
 ## Sites (previous deployment)
