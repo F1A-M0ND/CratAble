@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Two username accounts sign up from the GitHub Pages site",
+    "passed": true
+  },
+  {
+    "name": "Host creates a real online room",
+    "passed": true
+  },
+  {
+    "name": "Guest joins the room",
+    "passed": true
+  },
+  {
+    "name": "Guest selects GBdeck and Host receives it",
+    "passed": true
+  },
+  {
+    "name": "Guest draw delivered over Realtime",
+    "passed": true
+  },
+  {
+    "name": "Host draw updates Guest deck",
+    "passed": true
+  },
+  {
+    "name": "Dice roll Guest to Host",
+    "passed": true
+  },
+  {
+    "name": "Dice roll Host to Guest",
+    "passed": true
+  },
+  {
+    "name": "Counter Host to Guest",
+    "passed": true
+  },
+  {
+    "name": "Guest places hand card on table and Host receives it",
+    "passed": true
+  },
+  {
+    "name": "Counter Guest to Host",
+    "passed": false
+  },
+  {
+    "name": "Counter Guest to Host",
+    "passed": true
+  },
+  {
+    "name": "Guest receives Host update after 10s network drop",
+    "passed": true
+  },
+  {
+    "name": "Both players leave through the UI",
+    "passed": true
+  },
+  {
+    "name": "No Godot or browser runtime errors",
+    "passed": true
+  },
+  {
+    "name": "Closed QA room absent from room list",
+    "passed": true
+  },
+  {
+    "name": "QA account A sessions revoked",
+    "passed": true
+  },
+  {
+    "name": "QA account B sessions revoked",
+    "passed": true
+  }
+]
